@@ -29,6 +29,11 @@ public:
                LaunchCallback onLaunch = {}, nxui::VoidCallback onDone = {},
                bool preservePosterAspect = false);
 
+    void setLaunchArtwork(const nxui::Texture* background, const nxui::Texture* logo) {
+        m_background = background;
+        m_logo = logo;
+    }
+
     // Resume an already-open title: brief fade to black, then onDone.
     void startResume(nxui::VoidCallback onDone);
 
@@ -69,6 +74,8 @@ private:
     nxui::Rect     m_target;
     float    m_cornerRadius = 24.f;
     const nxui::Texture* m_tex = nullptr;
+    const nxui::Texture* m_background = nullptr;
+    const nxui::Texture* m_logo = nullptr;
     nxui::Color   m_panelColor;
     nxui::Color   m_borderColor;
     uint64_t m_titleId = 0;

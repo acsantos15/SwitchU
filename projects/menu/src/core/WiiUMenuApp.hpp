@@ -1178,6 +1178,11 @@ private:
     nxui::Texture m_leaveSplashTex;
     /// Poster uploaded for launch zoom when the grid tile shows icon/wide art.
     nxui::Texture m_launchPosterTex;
+    nxui::Texture m_launchBackdropTex;
+    nxui::Texture m_launchLogoTex;
+#ifdef SWITCHU_MENU
+    std::uint64_t m_pendingLaunchAfterClose = 0;
+#endif
     enum class LeaveSplashPhase { None, Hold, Fade };
     LeaveSplashPhase m_leaveSplashPhase = LeaveSplashPhase::None;
     float m_leaveSplashHoldRemaining = 0.f;

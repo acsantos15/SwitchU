@@ -151,61 +151,34 @@ void LaunchAnimation::onRender(nxui::Renderer& ren) {
         return;
     }
 
-    float t = m_timer;
-    constexpr float kIconEnd = kZoomDur + kHoldDur + kFadeDur;
+    const float t = m_timer;
+    const float artEnd = kZoomDur + kHoldDur + kFadeDur;
+    const float show = nxui::Easing::outCubic(std::min(t / 0.32f, 1.f));
+    float blackAlpha = 0.f;
+    if (t >= artEnd)
+        blackAlpha = std::min((t - artEnd) / kBlackDur, 1.f);
 
-    if (t >= kIconEnd) {
-        float bt = (t - kIconEnd) / kBlackDur;
-        float blackAlpha = std::min(bt, 1.f);
-        ren.drawRect({0, 0, m_canvasW, m_canvasH}, nxui::Color(0, 0, 0, blackAlpha));
-        return;
+    // Dissolve HOME chrome and any open overlay under the launch artwork.
+    ren.drawRect({0, 0, m_canvasW, m_canvasH}, nxui::Color(0, 0, 0, 0.28f * show));
+    const nxui::Rect screen{0, 0, m_canvasW, m_canvasH};
+    if (m_background && m_background->valid()) {
+        ren.drawTextureSub(m_background, centeredCoverSource(*m_background, screen),
+                           screen, nxui::Color::white().withAlpha(show));
+    } else if (m_tex && m_tex->valid()) {
+        ren.drawTextureSub(m_tex, centeredCoverSource(*m_tex, screen), screen,
+                           nxui::Color::white().withAlpha(show));
     }
-
-
-    float zoomT = std::min(t / kZoomDur, 1.f);
-    float ez = nxui::Easing::outCubic(zoomT);
-
-    float x = m_from.x + (m_target.x - m_from.x) * ez;
-    float y = m_from.y + (m_target.y - m_from.y) * ez;
-    float w = m_from.width  + (m_target.width  - m_from.width)  * ez;
-    float h = m_from.height + (m_target.height - m_from.height) * ez;
-    float cr = m_cornerRadius * (1.f + 0.3f * ez);
-
-    float pulseScale = 1.f;
-    if (t > kZoomDur && t < kZoomDur + kHoldDur) {
-        float pt = (t - kZoomDur) / kHoldDur;
-        pulseScale = 1.f + 0.04f * std::sin(pt * 3.14159f * 2.f);
+    if (m_logo && m_logo->valid()) {
+        const float maxW = std::min(m_canvasW * 0.34f, 430.f);
+        const float maxH = std::min(m_canvasH * 0.24f, 180.f);
+        const float fit = std::min(maxW / std::max(1.f, static_cast<float>(m_logo->width())),
+                                   maxH / std::max(1.f, static_cast<float>(m_logo->height())));
+        const float logoW = static_cast<float>(m_logo->width()) * fit;
+        const float logoH = static_cast<float>(m_logo->height()) * fit;
+        const nxui::Rect logo{48.f, m_canvasH - logoH - 42.f, logoW, logoH};
+        const float logoIn = nxui::Easing::outCubic(std::min(t / 0.38f, 1.f));
+        ren.drawTexture(m_logo, logo, nxui::Color::white().withAlpha(logoIn));
     }
-
-    float fadeAlpha = 1.f;
-    if (t > kZoomDur + kHoldDur) {
-        float ft = (t - kZoomDur - kHoldDur) / kFadeDur;
-        fadeAlpha = 1.f - nxui::Easing::outCubic(std::min(ft, 1.f));
-    }
-
-    float pw = w * pulseScale;
-    float ph = h * pulseScale;
-    float px = x + (w - pw) * 0.5f;
-    float py = y + (h - ph) * 0.5f;
-    nxui::Rect animRect = {px, py, pw, ph};
-
-    float dimAlpha = 0.5f * ez * fadeAlpha;
-    ren.drawRect({0, 0, m_canvasW, m_canvasH}, nxui::Color(0, 0, 0, dimAlpha));
-
-    nxui::Color body = m_panelColor.withAlpha(m_panelColor.a * fadeAlpha);
-    ren.drawRoundedRect(animRect, body, cr);
-
-    nxui::Rect shine = {animRect.x, animRect.y, animRect.width, animRect.height * 0.4f};
-    ren.drawRoundedRect(shine, nxui::Color(1, 1, 1, 0.06f * fadeAlpha), cr);
-
-    nxui::Color border = m_borderColor.withAlpha(m_borderColor.a * fadeAlpha);
-    ren.drawRoundedRectOutline(animRect, border, cr, 1.f);
-
-    if (m_tex && m_tex->valid()) {
-        nxui::Rect texRect = animRect.shrunk(8.f);
-        // Cover-fit like GlossyIcon posters — never stretch into the frame.
-        ren.drawTextureSubRounded(
-            m_tex, centeredCoverSource(*m_tex, texRect), texRect, cr - 4.f,
-            nxui::Color::white().withAlpha(fadeAlpha));
-    }
+    if (blackAlpha > 0.f)
+        ren.drawRect(screen, nxui::Color(0, 0, 0, blackAlpha));
 }

@@ -6747,6 +6747,32 @@ void WiiUMenuApp::activateApplication(GlossyIcon* source, AppEntry* entry,
         return;
     }
 
+#ifdef SWITCHU_MENU
+    const std::uint64_t suspendedTitle = m_launcher.suspendedTitleId();
+    if (suspendedTitle != 0 && suspendedTitle != titleId) {
+        auto& i18n = nxui::I18n::instance();
+        const AppEntry* suspendedEntry = m_model.findByTitleId(suspendedTitle);
+        const std::string currentTitle = suspendedEntry
+            ? suspendedEntry->title : std::string("the current game");
+        const std::string message = std::string("Close ") + currentTitle
+            + " before launching this game?";
+        m_dialogReturnFocus = source;
+        m_audio.playSfx(Sfx::ModalShow);
+        m_dialog->show(
+            i18n.tr("launcher.close_current_title", "Close current game?"), message,
+            {{i18n.tr("launcher.close_game", "Close game"),
+              [this, titleId]() {
+                  m_pendingLaunchAfterClose = titleId;
+                  m_launcher.terminateApplication();
+              }, true},
+             {i18n.tr("button.cancel", "Cancel"), [this]() {
+                  m_pendingLaunchAfterClose = 0;
+              }, false}}, 0, {});
+        focusManager().setFocus(m_dialog.get());
+        return;
+    }
+#endif
+
     // Launch zoom must match the on-grid tile: 1x1 → icon, 2x3 → tall poster,
     // 2x1/4x2 → landscape wide art. Never force a single-row poster onto other
     // sizes (that made 1x1s zoom as 2:3 posters).
@@ -6796,12 +6822,34 @@ void WiiUMenuApp::activateApplication(GlossyIcon* source, AppEntry* entry,
                 texture = &m_launchPosterTex;
         }
     }
+    const nxui::Texture* launchBackground = nullptr;
+    const nxui::Texture* launchLogo = nullptr;
+    if (SteamGridDbManager::hasHeroFile(titleId)) {
+        auto decoded = steamgriddb::artwork::decode(
+            SteamGridDbManager::heroPath(titleId), 1280, 720, true);
+        if (!decoded.rgba.empty()
+            && m_launchBackdropTex.loadFromPixels(
+                app().gpu(), app().renderer(), decoded.rgba.data(),
+                decoded.width, decoded.height))
+            launchBackground = &m_launchBackdropTex;
+    }
+    if (SteamGridDbManager::hasLogoFile(titleId)) {
+        auto decoded = steamgriddb::artwork::decode(
+            SteamGridDbManager::logoPath(titleId), 640, 320, false);
+        if (!decoded.rgba.empty()
+            && m_launchLogoTex.loadFromPixels(
+                app().gpu(), app().renderer(), decoded.rgba.data(),
+                decoded.width, decoded.height))
+            launchLogo = &m_launchLogoTex;
+    }
     auto startLaunch = [this, frame, texture, radius, base, border, posterTile,
-                        titleId, launchTitle](AccountUid uid) {
+                        titleId, launchTitle, launchBackground, launchLogo](AccountUid uid) {
         scheduleLeaveCapture([this, frame, texture, radius, base, border,
-                              posterTile, titleId, launchTitle, uid]() {
+                              posterTile, titleId, launchTitle, uid,
+                              launchBackground, launchLogo]() {
             reclaimForFrameTapLaunch("launch");
             m_audio.playSfx(Sfx::LaunchGame);
+            m_launchAnim->setLaunchArtwork(launchBackground, launchLogo);
             m_launchAnim->start(frame, texture, radius, base, border, titleId, uid,
                 [this, launchTitle](std::uint64_t id, AccountUid selectedUid) {
                     m_config.noteOpened(id);
@@ -11414,6 +11462,19 @@ void WiiUMenuApp::onUpdateAwake(float dt) {
                 m_launcher.setAppHasForeground(false);
                 m_launcher.setSuspendedTitleId(0);
                 m_sysMsg.pushAction(SysAction::HomeButton);
+                if (m_pendingLaunchAfterClose != 0) {
+                    const std::uint64_t nextTitle = m_pendingLaunchAfterClose;
+                    m_pendingLaunchAfterClose = 0;
+                    for (const auto& icon : m_grid->allIcons()) {
+                        if (icon && icon->titleId() == nextTitle) {
+                            const AppEntry* nextEntry = m_model.findByTitleId(nextTitle);
+                            activateApplication(icon.get(),
+                                const_cast<AppEntry*>(nextEntry), nextTitle,
+                                nextEntry ? nextEntry->title : std::string("Game"));
+                            break;
+                        }
+                    }
+                }
                 break;
             case switchu::smi::MenuMessage::ApplicationSuspended:
                 m_launcher.setAppRunning(true);
