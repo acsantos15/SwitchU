@@ -1020,6 +1020,8 @@ private:
     std::unordered_map<std::uint64_t, RetainedImagePin> m_retainedImagePins;
     int m_widgetAssetPage = -1;
     bool m_widgetAssetsWereSliding = false;
+    int m_widgetAssetLayout = -1;
+    float m_widgetAssetMaintenanceClock = 0.f;
     std::vector<std::uint8_t> m_widgetAssetCurrentScratch;
     std::vector<std::uint8_t> m_widgetAssetKeepScratch;
     int m_consoleBatteryPercent = 0;

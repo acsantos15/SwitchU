@@ -3759,6 +3759,8 @@ void WiiUMenuApp::completeDisplayModelApply(
                                      m_grid->allIcons());
     }
     m_widgetAssetPage = -1;
+    m_widgetAssetLayout = -1;
+    m_widgetAssetMaintenanceClock = 0.f;
     if (animate) m_grid->startAppearAnimation(appear);
     else for (auto& icon : m_grid->allIcons()) icon->forceVisible();
     if (m_openFolderId != 0) {
@@ -4643,19 +4645,29 @@ void WiiUMenuApp::syncWidgetPageAssets() {
     if (!m_grid || m_grid->allIcons().empty()) return;
 
     const auto& icons = m_grid->allIcons();
-    m_widgetAssetCurrentScratch.assign(icons.size(), 0);
-    m_widgetAssetKeepScratch.assign(icons.size(), 0);
-    auto& current = m_widgetAssetCurrentScratch;
-    auto& keep = m_widgetAssetKeepScratch;
     const bool dynamicLine = m_appLayoutMode == AppLayoutMode::DynamicLine;
+    const int layout = static_cast<int>(m_appLayoutMode);
     const int page = dynamicLine
         ? std::max(0, m_grid->focusedGlobalIndex())
         : m_grid->currentPage();
     const bool pageChanged = page != m_widgetAssetPage;
     const bool sliding = m_grid->isTransitioning();
     const bool transitionEnded = m_widgetAssetsWereSliding && !sliding;
+    // The stable grid used to rebuild these page masks and scan every icon on
+    // every update. Page/layout/slide changes need an immediate pass; while
+    // idle, poll completed widget decodes at 4 Hz instead of rescanning the
+    // full library at display cadence.
+    if (!pageChanged && layout == m_widgetAssetLayout && !sliding
+        && !transitionEnded && m_widgetAssetMaintenanceClock < 0.25f)
+        return;
+    m_widgetAssetMaintenanceClock = 0.f;
     m_widgetAssetPage = page;
+    m_widgetAssetLayout = layout;
     m_widgetAssetsWereSliding = sliding;
+    m_widgetAssetCurrentScratch.assign(icons.size(), 0);
+    m_widgetAssetKeepScratch.assign(icons.size(), 0);
+    auto& current = m_widgetAssetCurrentScratch;
+    auto& keep = m_widgetAssetKeepScratch;
 
     if (dynamicLine) {
         // ~5-up shelf (±2); one extra each side for decode headroom.
@@ -10653,6 +10665,7 @@ void WiiUMenuApp::onUpdateAwake(float dt) {
     // Widget-owned images are intentionally managed before recording the next
     // frame. This is the only safe point to retire Deko textures from pages
     // that have left the screen and to warm the next page.
+    m_widgetAssetMaintenanceClock += dt;
     syncWidgetPageAssets();
     // Reading and decoding happens on a worker. Transfer at most one recent
     // widget texture to the GPU per frame so returning HOME remains smooth.
