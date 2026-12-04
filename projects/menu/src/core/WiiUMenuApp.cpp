@@ -3886,6 +3886,42 @@ void WiiUMenuApp::createFolder(int targetSlot) {
         });
 }
 
+void WiiUMenuApp::createFolderWithTitle(std::uint64_t titleId,
+                                       const std::string& title) {
+    if (titleId == 0 || m_openFolderId != 0
+        || m_folderStore.folderForTitle(titleId) != 0)
+        return;
+    auto& i18n = nxui::I18n::instance();
+    requestTextEntry(i18n.tr("folder.create", "Create folder"),
+        i18n.tr("folder.name_guide", "Enter a folder name"), "", 48, false,
+        [this, titleId, title](const std::string& typed) {
+            if (typed.empty()) return;
+            const std::uint32_t id = m_folderStore.create(typed);
+            if (id == 0)
+                return;
+            if (!m_folderStore.addTitle(id, titleId)
+                || !saveFoldersOrReport("create_with_title")) {
+                m_folderStore.remove(id);
+                return;
+            }
+
+            const std::uint64_t folderId = folderTitleId(id);
+            auto& slots = mutableLayoutSlots();
+            const auto slot = std::find(slots.begin(), slots.end(), titleId);
+            if (slot != slots.end())
+                *slot = folderId;
+            else
+                slots.push_back(folderId);
+            m_layoutDirty = true;
+            saveMenuLayout();
+            invalidateFolderPeekComposite(id);
+            m_audio.playSfx(Sfx::ConfirmPositive);
+            applyDisplayModel(buildRootFolderModel(), folderId, true);
+            DebugLog::log("[folders] created folder=%u with title=%s",
+                          id, title.c_str());
+        });
+}
+
 std::string WiiUMenuApp::widgetTypeLabel(switchu::widgets::WidgetType type) const {
     auto& i18n = nxui::I18n::instance();
     switch (type) {

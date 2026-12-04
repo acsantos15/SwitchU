@@ -211,6 +211,7 @@ private:
     void syncSteamGridDbLogoArea();
     void syncFolderHeader();
     void createFolder(int targetSlot = -1);
+    void createFolderWithTitle(std::uint64_t titleId, const std::string& title);
     void showAddContextMenu(int targetSlot, const nxui::Rect& anchor);
     void showWidgetTypeMenu(int targetSlot, const nxui::Rect& anchor);
     void showWidgetSizeMenu(int targetSlot, const nxui::Rect& anchor,
