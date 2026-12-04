@@ -612,6 +612,7 @@ private:
     void syncOrientationButtonState();
     void placeOrientationButton();
     void placeTitlePill();
+    void showTitlePillForIcon(const GlossyIcon* icon);
     void wireOrientationButtonNavigation();
     // Tall Poster tiles + icon loader preference for single-row only.
     void syncSingleRowPosterPresentation(bool forceReloadIcons = false);

@@ -746,8 +746,7 @@ void WiiUMenuApp::exitEditMode() {
     auto* cur = focusManager().current();
     if (isEditableIcon(cur)) {
         auto* icon = static_cast<GlossyIcon*>(cur);
-        m_titlePill->setText(icon->title());
-        m_titlePill->setVisible(true);
+        showTitlePillForIcon(icon);
     } else {
         m_titlePill->hideAnimated();
     }
@@ -1578,11 +1577,10 @@ void WiiUMenuApp::wireFocusCallback() {
             }
 #ifdef SWITCHU_MENU
             if (m_launcher.isAppSuspended(icon->titleId())) {
-                m_titlePill->setText(icon->title());
+                showTitlePillForIcon(icon);
             } else
 #endif
-            m_titlePill->setText(icon->title());
-            m_titlePill->setVisible(true);
+            showTitlePillForIcon(icon);
         } else if (cur) {
             if (m_editMode)
                 exitEditMode();
@@ -1625,7 +1623,7 @@ void WiiUMenuApp::wireFocusCallback() {
         if (cur->tag() == "glossy_icon") {
             auto* icon = static_cast<GlossyIcon*>(cur);
             if (icon->titleId() != 0)
-                m_titlePill->setText(icon->title());
+                showTitlePillForIcon(icon);
         }
     }
 }
@@ -1706,7 +1704,7 @@ void WiiUMenuApp::markSuspendedIcon(uint64_t titleId) {
 
     if (auto* cur = m_grid ? m_grid->focusManager().current() : nullptr) {
         auto* icon = static_cast<GlossyIcon*>(cur);
-        m_titlePill->setText(icon->title());
+        showTitlePillForIcon(icon);
     }
 }
 

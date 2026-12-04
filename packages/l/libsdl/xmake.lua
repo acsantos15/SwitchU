@@ -8,7 +8,7 @@ package("libsdl")
     on_fetch(function(package)
         local package_name = "switch-sdl2-2.28.5-3-any.pkg.tar.zst"
         local package_url = "https://wii.leseratte10.de/devkitPro/switch/sdl2/" .. package_name
-        local package_sha256 = "b554bde32201f32f93a5be1a6561cf2abb9fd7755e00ebbce8a692b89cf0646e"
+        local package_sha256 = "c4da501184430bab047c64ea79c7310addbf1edab5f5ed08e05c7ac2ad9cc767"
         local root = path.join(os.projectdir(), "build", "sdl2-audout")
         local package_path = path.join(root, package_name)
         local archive = path.join(root, "lib", "libSDL2.a")

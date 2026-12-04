@@ -19,6 +19,8 @@ public:
     void relayoutForCanvas();
 
     void setText(const std::string& text, float screenWidth = -1.f);
+    void setGameInfo(const std::string& title, const std::string& playtime,
+                     float screenWidth = -1.f);
     void hideAnimated(float screenWidth = -1.f);
 
 protected:
@@ -31,6 +33,9 @@ private:
     nxui::Font*       m_font = nullptr;
     std::string m_sourceText;
     std::string m_text;
+    std::string m_gameTitle;
+    std::string m_playtime;
+    bool m_gameInfo = false;
     nxui::Color       m_textColor {1.f, 1.f, 1.f, 1.f};
     nxui::AnimatedFloat m_animX{0.f};
     nxui::AnimatedFloat m_animW{0.f};

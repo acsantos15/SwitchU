@@ -244,6 +244,7 @@ target("SwitchU")
 
         cprint("${color.build.target}generating${clear} eSpeak NG data")
         os.vrunv("cmake", {
+            "-G", "Ninja",
             "-S", source_dir,
             "-B", build_dir,
             "-DENABLE_TESTS=OFF",

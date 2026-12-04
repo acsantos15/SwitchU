@@ -1567,6 +1567,37 @@ void WiiUMenuApp::placeTitlePill() {
     m_titlePill->relayoutForCanvas();
 }
 
+void WiiUMenuApp::showTitlePillForIcon(const GlossyIcon* icon) {
+    if (!m_titlePill || !icon)
+        return;
+    std::string playtime;
+#ifdef SWITCHU_MENU
+    if (const auto seconds = queryApplicationPlaytimeSeconds(icon->titleId())) {
+        const std::uint64_t minutes = *seconds / 60;
+        if (minutes == 0) {
+            playtime = "NEW";
+        } else if (minutes < 60) {
+            playtime = std::to_string(minutes) + "m played";
+        } else {
+            const std::uint64_t hours = minutes / 60;
+            const std::uint64_t remainder = minutes % 60;
+            playtime = std::to_string(hours) + "h";
+            if (remainder >= 5)
+                playtime += " " + std::to_string(remainder) + "m";
+        }
+    }
+#elif defined(SWITCHU_HOMEBREW)
+    // Keep the compact game-info layout visible in standalone NRO previews;
+    // the HOME replacement supplies real playtime through the PDM query.
+    playtime = "Preview";
+#endif
+    if (playtime.empty())
+        m_titlePill->setText(icon->title());
+    else
+        m_titlePill->setGameInfo(icon->title(), playtime, m_homeLayout.logicalW());
+    m_titlePill->setVisible(true);
+}
+
 void WiiUMenuApp::applyHomeOrientationState(bool saveConfig) {
     m_config.homeOrientationCycle = sanitizeHomeOrientationCycle(
         m_config.homeOrientationCycle,

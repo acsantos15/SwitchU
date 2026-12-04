@@ -43,12 +43,19 @@ void TitlePillWidget::relayoutForCanvas() {
     if (!m_layoutInitialized || m_sourceText.empty() || !isVisible())
         return;
     const std::string text = m_sourceText;
+    const std::string title = m_gameTitle;
+    const std::string playtime = m_playtime;
+    const bool gameInfo = m_gameInfo;
     m_sourceText.clear();
     m_layoutInitialized = false;
-    setText(text, m_canvasWidth);
+    if (gameInfo) setGameInfo(title, playtime, m_canvasWidth);
+    else setText(text, m_canvasWidth);
 }
 
 void TitlePillWidget::setText(const std::string& text, float screenWidth) {
+    m_gameInfo = false;
+    m_gameTitle.clear();
+    m_playtime.clear();
     if (screenWidth < 0.f)
         screenWidth = m_canvasWidth;
     if (m_sourceText == text && m_layoutInitialized)
@@ -85,6 +92,20 @@ void TitlePillWidget::setText(const std::string& text, float screenWidth) {
 
     m_rect.x = m_animX.value();
     m_rect.width = m_animW.value();
+}
+
+void TitlePillWidget::setGameInfo(const std::string& title, const std::string& playtime,
+                                 float screenWidth) {
+    if (screenWidth < 0.f) screenWidth = m_canvasWidth;
+    if (title.empty() || playtime.empty()) {
+        setText(title, screenWidth);
+        return;
+    }
+    const std::string layoutText = title + "   " + playtime;
+    setText(layoutText, screenWidth);
+    m_gameTitle = title;
+    m_playtime = playtime;
+    m_gameInfo = true;
 }
 
 void TitlePillWidget::hideAnimated(float screenWidth) {
@@ -127,6 +148,35 @@ void TitlePillWidget::onContentRender(nxui::Renderer& ren) {
     if (!m_font || m_text.empty()) return;
 
     nxui::Rect cr = contentRect();
+    if (m_gameInfo) {
+        constexpr float kGap = 18.f;
+        constexpr float kBadgePadX = 12.f;
+        const float statScale = 0.78f;
+        const nxui::Vec2 statSize = m_font->measure(m_playtime);
+        const float badgeW = statSize.x * statScale + kBadgePadX * 2.f;
+        const float badgeH = std::max(25.f, cr.height * 0.68f);
+        const float badgeX = cr.right() - badgeW;
+        const float badgeY = cr.y + (cr.height - badgeH) * 0.5f;
+        const float titleMax = std::max(24.f, badgeX - cr.x - kGap);
+        const std::string title = ellipsize(m_font, m_gameTitle, titleMax);
+        const nxui::Vec2 titleSize = m_font->measure(title);
+        const float reveal = std::clamp(m_textReveal.value(), 0.f, 1.f);
+        const float revealOffset = (1.f - reveal) * 3.f;
+        const float titleY = cr.y + (cr.height - titleSize.y) * 0.5f + revealOffset;
+        ren.pushClipRect(cr);
+        ren.drawText(title, {cr.x, titleY}, m_font,
+                     m_textColor.withAlpha(m_opacity * reveal), 1.f);
+        ren.drawRoundedRect({badgeX, badgeY, badgeW, badgeH},
+                            nxui::Color(1.f, 1.f, 1.f, 0.12f * m_opacity * reveal), badgeH * 0.5f);
+        ren.drawRoundedRectOutline({badgeX, badgeY, badgeW, badgeH},
+                                   nxui::Color(1.f, 1.f, 1.f, 0.20f * m_opacity * reveal),
+                                   badgeH * 0.5f, 1.f);
+        ren.drawText(m_playtime,
+                     {badgeX + kBadgePadX, cr.y + (cr.height - statSize.y * statScale) * 0.5f + revealOffset},
+                     m_font, m_textColor.withAlpha(0.82f * m_opacity * reveal), statScale);
+        ren.popClipRect();
+        return;
+    }
     nxui::Vec2 textSz = m_font->measure(m_text);
     float tx = cr.x + (cr.width  - textSz.x) * 0.5f;
     float ty = cr.y + (cr.height - textSz.y) * 0.5f;
