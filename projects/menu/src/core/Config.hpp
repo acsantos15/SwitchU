@@ -76,9 +76,10 @@ struct AppConfig {
     // Fullscreen hero GPU canvas. Tiles/posters are unchanged.
     // 0 = Off (no backdrop; skip new hero downloads), 1 = Low 320×180,
     // 2 = Medium 640×360, 3 = High 1280×720. Default Medium.
-    int   steamGridDbHeroQuality = 2;
-    // Tile/poster GPU texture resolution: 0 low, 1 medium, 2 high.
-    int   steamGridDbArtResolution = 2;
+    int   steamGridDbHeroQuality = 3;
+    // Resolution indexes 0..4 are Very Low, Low, Medium, High, Full.
+    int   steamGridDbLogoResolution = 4;
+    int   steamGridDbArtResolution = 4;
     // Decode-time blur on the fullscreen hero, 0–10. 0 = off; 10 matches
     // the music-player / leave-splash frost. Default off.
     int   steamGridDbHeroBlur = 0;

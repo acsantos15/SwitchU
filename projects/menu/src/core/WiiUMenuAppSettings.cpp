@@ -361,6 +361,7 @@ void WiiUMenuApp::createSettings() {
         app().renderer().setBoxWireframeEnabled(enabled);
     });
     m_settings->onBackgroundShapesChange([this](bool enabled) {
+        m_settings->setBackgroundShapesState(enabled);
         m_config.backgroundShapesEnabled = enabled;
         m_config.save();
         if (m_background) {

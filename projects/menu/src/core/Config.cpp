@@ -118,18 +118,34 @@ bool AppConfig::load() {
     readJsonOpt(j, "steamGridDbShowInFolders", steamGridDbShowInFolders);
     readJsonOpt(j, "steamGridDbShowPosterInDynamicLine", steamGridDbShowPosterInDynamicLine);
     readJsonOpt(j, "steamGridDbShowLogoInDynamicLine", steamGridDbShowLogoInDynamicLine);
+    const bool hasHeroQuality = j.find("steamGridDbHeroQuality") != j.end();
     readJsonOpt(j, "steamGridDbHeroQuality", steamGridDbHeroQuality);
-    readJsonOpt(j, "steamGridDbArtResolution", steamGridDbArtResolution);
-    steamGridDbArtResolution = std::clamp(steamGridDbArtResolution, 0, 2);
-    {
-        int qualityScale = 0;
-        readJsonOpt(j, "steamGridDbHeroQualityScale", qualityScale);
-        if (qualityScale < 4) {
-            // v1: 0 Standard, 1 Sharp → Medium / High.
-            steamGridDbHeroQuality = (steamGridDbHeroQuality == 1) ? 3 : 2;
-        }
-        steamGridDbHeroQuality = std::clamp(steamGridDbHeroQuality, 0, 3);
+    int qualityScale = 0;
+    readJsonOpt(j, "steamGridDbHeroQualityScale", qualityScale);
+    if (hasHeroQuality && qualityScale < 4) {
+        // v1: 0 Standard, 1 Sharp → Medium / High.
+        steamGridDbHeroQuality = (steamGridDbHeroQuality == 1) ? 3 : 2;
     }
+    if (hasHeroQuality && qualityScale < 5) {
+        // Previous scale: Off, Low, Medium, Full.
+        static constexpr int kOldToNewHeroQuality[] = {0, 2, 3, 5};
+        const int oldQuality = std::clamp(steamGridDbHeroQuality, 0, 3);
+        steamGridDbHeroQuality = kOldToNewHeroQuality[oldQuality];
+    }
+    steamGridDbHeroQuality = std::clamp(steamGridDbHeroQuality, 0, 5);
+
+    const bool hasArtResolution = j.find("steamGridDbArtResolution") != j.end();
+    readJsonOpt(j, "steamGridDbArtResolution", steamGridDbArtResolution);
+    int artResolutionScale = 0;
+    readJsonOpt(j, "steamGridDbArtResolutionScale", artResolutionScale);
+    if (hasArtResolution && artResolutionScale < 5) {
+        static constexpr int kOldToNewArtResolution[] = {1, 2, 4};
+        const int oldResolution = std::clamp(steamGridDbArtResolution, 0, 2);
+        steamGridDbArtResolution = kOldToNewArtResolution[oldResolution];
+    }
+    steamGridDbArtResolution = std::clamp(steamGridDbArtResolution, 0, 4);
+    readJsonOpt(j, "steamGridDbLogoResolution", steamGridDbLogoResolution);
+    steamGridDbLogoResolution = std::clamp(steamGridDbLogoResolution, 0, 4);
     if (auto it = j.find("steamGridDbHeroBlur"); it != j.end() && !it->is_null()) {
         try {
             if (it->is_boolean())
@@ -361,9 +377,11 @@ bool AppConfig::save() const {
     j["steamGridDbShowInFolders"] = steamGridDbShowInFolders;
     j["steamGridDbShowPosterInDynamicLine"] = steamGridDbShowPosterInDynamicLine;
     j["steamGridDbShowLogoInDynamicLine"] = steamGridDbShowLogoInDynamicLine;
-    j["steamGridDbHeroQuality"] = std::clamp(steamGridDbHeroQuality, 0, 3);
-    j["steamGridDbArtResolution"] = std::clamp(steamGridDbArtResolution, 0, 2);
-    j["steamGridDbHeroQualityScale"] = 4;
+    j["steamGridDbHeroQuality"] = std::clamp(steamGridDbHeroQuality, 0, 5);
+    j["steamGridDbHeroQualityScale"] = 5;
+    j["steamGridDbLogoResolution"] = std::clamp(steamGridDbLogoResolution, 0, 4);
+    j["steamGridDbArtResolution"] = std::clamp(steamGridDbArtResolution, 0, 4);
+    j["steamGridDbArtResolutionScale"] = 5;
     j["steamGridDbHeroBlur"] = std::clamp(steamGridDbHeroBlur, 0, 10);
     j["steamGridDbHeroBlurSteps"] = 10;
     j["steamGridDbScanHeroes"] = steamGridDbScanHeroes;
