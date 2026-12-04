@@ -65,6 +65,18 @@ public:
         m_lineLayoutCacheCount = -1;
     }
     bool lineVerticallyCentered() const { return m_lineVerticallyCentered; }
+    void setLineCardSize(int preset) {
+        m_lineCardSize = std::clamp(preset, 0, 4);
+        m_lineLayoutCacheCount = -1;
+    }
+    void setLineCardGap(int preset) {
+        m_lineCardGap = std::clamp(preset, 0, 4);
+        m_lineLayoutCacheCount = -1;
+    }
+    void setLineSelectedPosition(int preset) {
+        m_lineSelectedPosition = std::clamp(preset, 0, 2);
+        m_lineLayoutCacheCount = -1;
+    }
     void invalidateLineLayout() { m_lineLayoutCacheCount = -1; }
     // Y center of the idle single-row shelf (matches dynamicIconRect).
     float lineShelfCenterY() const;
@@ -192,6 +204,9 @@ private:
     nxui::Widget* m_lineDownTarget = nullptr;
     bool m_linePosterAspect = false;
     bool m_lineVerticallyCentered = false;
+    int m_lineCardSize = 2;
+    int m_lineCardGap = 2;
+    int m_lineSelectedPosition = 1;
     std::vector<nxui::Widget*> m_gridLeftTargets;
     std::vector<nxui::Widget*> m_gridRightTargets;
 

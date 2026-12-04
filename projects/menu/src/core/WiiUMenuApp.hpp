@@ -238,6 +238,7 @@ private:
     void pollRecentWidgetAssets();
     void syncRecentWidgetTextures();
     void ensureGameArtwork(std::uint64_t titleId);
+    void invalidateGameArtworkCache();
     void startNextGameArtworkDecode();
     void pollGameArtworkAssets();
     void syncGameArtworkTextures(std::uint64_t titleId);

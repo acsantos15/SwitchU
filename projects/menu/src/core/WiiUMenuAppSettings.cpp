@@ -312,6 +312,9 @@ void WiiUMenuApp::createSettings() {
                                         m_config.homeOrientationCycle,
                                         m_config.separatePortraitLayout);
     m_settings->setGridLayoutState(m_config.gridColumns, m_config.gridRows);
+    m_settings->setCarouselLayoutState(m_config.carouselCardSize,
+                                       m_config.carouselCardGap,
+                                       m_config.carouselSelectedPosition);
     m_settings->setUiLanguageOverride(m_config.uiLanguageOverride);
     m_settings->setClockUse12HourState(m_config.clockUse12Hour);
     m_settings->setWebClockSyncState(m_config.webClockSyncEnabled);
@@ -429,6 +432,25 @@ void WiiUMenuApp::createSettings() {
             return;
         m_config.gridRows = rows;
         reflowHomeGrid();
+    });
+    m_settings->onCarouselCardSizeChange([this](int size) {
+        m_config.carouselCardSize = std::clamp(size, 0, 4);
+        if (m_grid) m_grid->setLineCardSize(m_config.carouselCardSize);
+        m_config.save();
+        if (m_appLayoutMode == AppLayoutMode::DynamicLine)
+            syncSteamGridDbLogoArea();
+    });
+    m_settings->onCarouselCardGapChange([this](int gap) {
+        m_config.carouselCardGap = std::clamp(gap, 0, 4);
+        if (m_grid) m_grid->setLineCardGap(m_config.carouselCardGap);
+        m_config.save();
+    });
+    m_settings->onCarouselSelectedPositionChange([this](int position) {
+        m_config.carouselSelectedPosition = std::clamp(position, 0, 2);
+        if (m_grid) m_grid->setLineSelectedPosition(m_config.carouselSelectedPosition);
+        m_config.save();
+        if (m_appLayoutMode == AppLayoutMode::DynamicLine)
+            syncSteamGridDbLogoArea();
     });
     m_settings->onUiLanguageChange([this](const std::string& tag) {
         m_config.uiLanguageOverride = tag;
@@ -643,6 +665,7 @@ void WiiUMenuApp::createSettings() {
         m_config.steamGridDbArtResolution = std::clamp(resolution, 0, 4);
         m_config.save();
         m_iconStreamer.setArtworkResolution(m_config.steamGridDbArtResolution);
+        invalidateGameArtworkCache();
         if (m_grid) {
             m_iconStreamer.forceReload(m_grid->currentPage(), m_grid->iconsPerPage(),
                                        app().gpu(), app().renderer(), m_grid->allIcons());
@@ -651,6 +674,7 @@ void WiiUMenuApp::createSettings() {
     m_settings->onSteamGridDbLogoResolutionChange([this](int resolution) {
         m_config.steamGridDbLogoResolution = std::clamp(resolution, 0, 4);
         m_config.save();
+        invalidateGameArtworkCache();
         if (m_steamGridDbBackdrop) {
             m_steamGridDbBackdrop->setLogoResolution(m_config.steamGridDbLogoResolution);
         }

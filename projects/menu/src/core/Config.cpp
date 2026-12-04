@@ -118,6 +118,12 @@ bool AppConfig::load() {
     readJsonOpt(j, "steamGridDbShowInFolders", steamGridDbShowInFolders);
     readJsonOpt(j, "steamGridDbShowPosterInDynamicLine", steamGridDbShowPosterInDynamicLine);
     readJsonOpt(j, "steamGridDbShowLogoInDynamicLine", steamGridDbShowLogoInDynamicLine);
+    readJsonOpt(j, "carouselCardSize", carouselCardSize);
+    carouselCardSize = std::clamp(carouselCardSize, 0, 4);
+    readJsonOpt(j, "carouselCardGap", carouselCardGap);
+    carouselCardGap = std::clamp(carouselCardGap, 0, 4);
+    readJsonOpt(j, "carouselSelectedPosition", carouselSelectedPosition);
+    carouselSelectedPosition = std::clamp(carouselSelectedPosition, 0, 2);
     const bool hasHeroQuality = j.find("steamGridDbHeroQuality") != j.end();
     readJsonOpt(j, "steamGridDbHeroQuality", steamGridDbHeroQuality);
     int qualityScale = 0;
@@ -377,6 +383,9 @@ bool AppConfig::save() const {
     j["steamGridDbShowInFolders"] = steamGridDbShowInFolders;
     j["steamGridDbShowPosterInDynamicLine"] = steamGridDbShowPosterInDynamicLine;
     j["steamGridDbShowLogoInDynamicLine"] = steamGridDbShowLogoInDynamicLine;
+    j["carouselCardSize"] = std::clamp(carouselCardSize, 0, 4);
+    j["carouselCardGap"] = std::clamp(carouselCardGap, 0, 4);
+    j["carouselSelectedPosition"] = std::clamp(carouselSelectedPosition, 0, 2);
     j["steamGridDbHeroQuality"] = std::clamp(steamGridDbHeroQuality, 0, 5);
     j["steamGridDbHeroQualityScale"] = 5;
     j["steamGridDbLogoResolution"] = std::clamp(steamGridDbLogoResolution, 0, 4);

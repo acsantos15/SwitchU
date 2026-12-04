@@ -73,6 +73,11 @@ struct AppConfig {
     bool  steamGridDbShowPosterInDynamicLine = true;
     // Logo overlay above / beside the single-row carousel.
     bool  steamGridDbShowLogoInDynamicLine = true;
+    // Single-row carousel layout: size and spacing presets use 0..4; position
+    // is 0=upper-left, 1=current centered layout, 2=lower-left.
+    int carouselCardSize = 2;
+    int carouselCardGap = 2;
+    int carouselSelectedPosition = 1;
     // Fullscreen hero GPU canvas. Tiles/posters are unchanged.
     // 0 = Off (no backdrop; skip new hero downloads), 1 = Low 320×180,
     // 2 = Medium 640×360, 3 = High 1280×720. Default Medium.

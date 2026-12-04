@@ -88,26 +88,34 @@ bool IconGrid::isDynamicLineScrolling() const {
 }
 
 float IconGrid::lineItemSpacing() const {
+    static constexpr float kGapAdjustments[] = {-40.f, -20.f, 0.f, 24.f, 48.f};
+    const float gap = kGapAdjustments[std::clamp(m_lineCardGap, 0, 4)];
     // Drag/flick: blend focus + side steps so stick travel matches the shelf.
     if (m_linePosterAspect)
-        return (kPosterStepFocus * 0.45f + kPosterStepSide * 0.55f);
-    return (kLineIconStepFocus * 0.45f + kLineIconStepSide * 0.55f);
+        return std::max(1.f, (kPosterStepFocus * 0.45f + kPosterStepSide * 0.55f) + gap);
+    return std::max(1.f, (kLineIconStepFocus * 0.45f + kLineIconStepSide * 0.55f) + gap);
 }
 
 float IconGrid::lineShelfCenterY() const {
+    if (m_lineSelectedPosition == 0) return m_rect.y + m_rect.height * 0.31f;
+    if (m_lineSelectedPosition == 2) return m_rect.y + m_rect.height * 0.72f;
     return m_rect.y + m_rect.height * (m_lineVerticallyCentered ? 0.50f : 0.66f);
 }
 
 float IconGrid::lineFocusedTileHeight() const {
+    static constexpr float kSizeScales[] = {0.72f, 0.86f, 1.f, 1.14f, 1.28f};
+    const float sizeScale = kSizeScales[std::clamp(m_lineCardSize, 0, 4)];
     if (m_linePosterAspect)
-        return (kPosterBaseW * 1.5f) * 1.08f;
-    return kLineIconBase * 1.18f;
+        return (kPosterBaseW * 1.5f) * sizeScale * 1.08f;
+    return kLineIconBase * sizeScale * 1.18f;
 }
 
 float IconGrid::lineCarouselOffsetX(float d) const {
     // One open step out of focus, then even shelf pitch (tiles and posters).
-    const float stepFocus = m_linePosterAspect ? kPosterStepFocus : kLineIconStepFocus;
-    const float stepSide  = m_linePosterAspect ? kPosterStepSide  : kLineIconStepSide;
+    static constexpr float kGapAdjustments[] = {-40.f, -20.f, 0.f, 24.f, 48.f};
+    const float gap = kGapAdjustments[std::clamp(m_lineCardGap, 0, 4)];
+    const float stepFocus = (m_linePosterAspect ? kPosterStepFocus : kLineIconStepFocus) + gap;
+    const float stepSide  = (m_linePosterAspect ? kPosterStepSide : kLineIconStepSide) + gap;
     const float sign = d >= 0.f ? 1.f : -1.f;
     float rem = std::abs(d);
     float x = 0.f;
@@ -489,11 +497,16 @@ int IconGrid::focusedGlobalIndex() const {
 nxui::Rect IconGrid::dynamicIconRect(int index, float* outScale,
                                      float* outOpacity,
                                      float* outDistance) const {
-    const float centerX = m_rect.x + m_rect.width * 0.5f;
+    const float centerX = m_rect.x + m_rect.width
+        * (m_lineSelectedPosition == 1 ? 0.5f : 0.27f);
     // Logos on: sit in the lower half so the logo band stays clear. Logos off:
     // true mid-band so tiles/posters feel centered (HOME + folders).
-    const float lineCenterY = m_rect.y
+    float lineCenterY = m_rect.y
         + m_rect.height * (m_lineVerticallyCentered ? 0.50f : 0.66f);
+    if (m_lineSelectedPosition == 0)
+        lineCenterY = m_rect.y + m_rect.height * 0.31f;
+    else if (m_lineSelectedPosition == 2)
+        lineCenterY = m_rect.y + m_rect.height * 0.72f;
     const float offset = m_lineScrollOffset.value();
     // Carousel sizing is independent of grid density. Square icons stay square;
     // apps with a Poster and folders (when posters are enabled) use tall 2:3.
@@ -502,8 +515,10 @@ nxui::Rect IconGrid::dynamicIconRect(int index, float* outScale,
         const auto& icon = m_allIcons[(std::size_t)index];
         poster = icon && icon->usesPosterFrame();
     }
-    const float baseCellW = poster ? kPosterBaseW : kLineIconBase;
-    const float baseCellH = poster ? (kPosterBaseW * 1.5f) : kLineIconBase;
+    static constexpr float kSizeScales[] = {0.72f, 0.86f, 1.f, 1.14f, 1.28f};
+    const float sizeScale = kSizeScales[std::clamp(m_lineCardSize, 0, 4)];
+    const float baseCellW = (poster ? kPosterBaseW : kLineIconBase) * sizeScale;
+    const float baseCellH = (poster ? (kPosterBaseW * 1.5f) : kLineIconBase) * sizeScale;
 
     float d = static_cast<float>(index) - offset;
     const float absD = std::abs(d);

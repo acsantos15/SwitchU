@@ -20,6 +20,7 @@
 #ifdef SWITCHU_MENU
 #include "smi_commands.hpp"
 #include <switchu/pctl_honor.hpp>
+#include <switch/services/pdm.h>
 #endif
 #include <cstdio>
 #include <cstdlib>
@@ -75,15 +76,22 @@ std::size_t firstFreeSlot(const std::vector<std::uint64_t>& slots, int columns,
     return slots.size();
 }
 
+int scaledArtworkDimension(int base, int resolution) {
+    static constexpr float kScales[] = {0.25f, 0.50f, 0.75f, 0.90f, 1.00f};
+    const float scale = kScales[std::clamp(resolution, 0, 4)];
+    return std::max(1, static_cast<int>(std::lround(base * scale)));
+}
+
 #ifdef SWITCHU_MENU
 std::optional<std::uint64_t> queryApplicationPlaytimeSeconds(std::uint64_t titleId) {
     if (titleId == 0) return std::nullopt;
-    PdmApplicationPlayStatistics statistics{};
-    s32 total = 0;
-    const u64 applicationId = titleId;
-    const Result result = appletQueryApplicationPlayStatistics(
-        &statistics, &applicationId, 1, &total);
-    if (R_FAILED(result) || total <= 0 || statistics.application_id != titleId)
+    if (R_FAILED(pdmqryInitialize()))
+        return std::nullopt;
+    PdmPlayStatistics statistics{};
+    const Result result = pdmqryQueryPlayStatisticsByApplicationId(
+        titleId, true, &statistics);
+    pdmqryExit();
+    if (R_FAILED(result))
         return std::nullopt;
     constexpr std::uint64_t kNanosecondsPerSecond = 1000000000ULL;
     return statistics.playtime / kNanosecondsPerSecond;
@@ -4065,6 +4073,29 @@ void WiiUMenuApp::ensureGameArtwork(std::uint64_t titleId) {
     startNextGameArtworkDecode();
 }
 
+void WiiUMenuApp::invalidateGameArtworkCache() {
+    if (m_gameArtworkDecode)
+        m_gameArtworkDecode->cancelled.store(true);
+    m_gameArtworkDecodeQueue.clear();
+    m_gameArtworkReady.reset();
+    m_gameArtworkUploadTextures = {};
+    m_gameArtworkUploadStage = 0;
+    if (m_grid) {
+        for (const auto& icon : m_grid->allIcons()) {
+            if (!icon) continue;
+            icon->setWideGameTextures(nullptr, nullptr);
+            icon->setTallGamePoster(nullptr);
+            if (icon->entryKind() == GridEntryKind::Folder)
+                icon->setFolderCoverTexture(nullptr);
+        }
+    }
+    app().gpu().waitIdle();
+    m_gameArtwork.clear();
+#ifdef NXUI_BACKEND_DEKO3D
+    app().renderer().reclaimReleasedTextureSlotsAfterIdle();
+#endif
+}
+
 void WiiUMenuApp::startNextGameArtworkDecode() {
     if (m_gameArtworkFuture.valid() || m_gameArtworkDecode || m_gameArtworkReady ||
         m_gameArtworkDecodeQueue.empty())
@@ -4081,10 +4112,21 @@ void WiiUMenuApp::startNextGameArtworkDecode() {
     const std::string logoPath = SteamGridDbManager::logoPath(titleId);
     const std::string gridWidePath = SteamGridDbManager::gridWidePath(titleId);
     const std::string posterPath = SteamGridDbManager::posterPath(titleId);
+    const int artResolution = m_config.steamGridDbArtResolution;
+    const int logoResolution = m_config.steamGridDbLogoResolution;
+    const int heroW = scaledArtworkDimension(640, artResolution);
+    const int heroH = scaledArtworkDimension(360, artResolution);
+    const int wideW = scaledArtworkDimension(460, artResolution);
+    const int wideH = scaledArtworkDimension(215, artResolution);
+    const int posterW = scaledArtworkDimension(400, artResolution);
+    const int posterH = scaledArtworkDimension(600, artResolution);
+    const int logoW = scaledArtworkDimension(384, logoResolution);
+    const int logoH = scaledArtworkDimension(192, logoResolution);
     const bool wantWide = state->wantWide;
     const bool wantTall = state->wantTall;
     m_gameArtworkFuture = m_threadPool.submit(
-        [state, heroPath, logoPath, gridWidePath, posterPath, wantWide, wantTall]() {
+        [state, heroPath, logoPath, gridWidePath, posterPath, wantWide, wantTall,
+         heroW, heroH, wideW, wideH, posterW, posterH, logoW, logoH]() {
         const auto started = std::chrono::steady_clock::now();
         std::error_code error;
         if (wantWide) {
@@ -4092,21 +4134,21 @@ void WiiUMenuApp::startNextGameArtworkDecode() {
             // Prefer landscape SGDB grid for 2x1 / 4x2 tiles when present.
             if (std::filesystem::is_regular_file(gridWidePath, error) &&
                 !state->cancelled.load()) {
-                state->hero = steamgriddb::artwork::decode(gridWidePath, 460, 215, true);
+                state->hero = steamgriddb::artwork::decode(gridWidePath, wideW, wideH, true);
                 usedGridWide = !state->hero.rgba.empty();
             }
             error.clear();
             if (!usedGridWide &&
                 std::filesystem::is_regular_file(heroPath, error) &&
                 !state->cancelled.load()) {
-                state->hero = steamgriddb::artwork::decode(heroPath, 640, 360, true);
+                state->hero = steamgriddb::artwork::decode(heroPath, heroW, heroH, true);
             }
             error.clear();
             // Grid-wide art is a complete card face — skip logo overlay.
             if (!usedGridWide &&
                 std::filesystem::is_regular_file(logoPath, error) &&
                 !state->cancelled.load()) {
-                state->logo = steamgriddb::artwork::decode(logoPath, 384, 192, false);
+                state->logo = steamgriddb::artwork::decode(logoPath, logoW, logoH, false);
             }
         }
         error.clear();
@@ -4114,7 +4156,7 @@ void WiiUMenuApp::startNextGameArtworkDecode() {
         if (wantTall &&
             std::filesystem::is_regular_file(posterPath, error) &&
             !state->cancelled.load()) {
-            state->poster = steamgriddb::artwork::decode(posterPath, 400, 600, true);
+            state->poster = steamgriddb::artwork::decode(posterPath, posterW, posterH, true);
         }
         state->elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now() - started).count();
@@ -4646,9 +4688,10 @@ void WiiUMenuApp::syncWidgetPageAssets() {
 
     // Each wide card owns a 640x360 hero (+ logo); each tall 2x3 owns a
     // 400x600 poster. Loading those for the whole grid exhausted the 32 MiB
-    // Deko image budget — keep only the page being rendered (plus the
-    // outgoing page during a slide) resident.
+    // Deko image budget — keep the visible page and the next grid page warm
+    // (plus the outgoing page during a slide) resident.
     std::unordered_set<std::uint64_t> currentGameArtwork;
+    std::unordered_set<std::uint64_t> warmGameArtwork;
     std::unordered_set<std::uint64_t> retainedGameArtwork;
     for (std::size_t i = 0; i < icons.size(); ++i) {
         const auto* icon = icons[i].get();
@@ -4666,6 +4709,11 @@ void WiiUMenuApp::syncWidgetPageAssets() {
         if (current[i]) {
             currentGameArtwork.insert(icon->titleId());
             retainedGameArtwork.insert(icon->titleId());
+        } else if (!dynamicLine && !sliding && keep[i]
+                   && i >= static_cast<std::size_t>((page + 1)
+                       * std::max(1, m_grid->iconsPerPage()))) {
+            warmGameArtwork.insert(icon->titleId());
+            retainedGameArtwork.insert(icon->titleId());
         } else if (sliding && keep[i]) {
             retainedGameArtwork.insert(icon->titleId());
         }
@@ -4675,15 +4723,18 @@ void WiiUMenuApp::syncWidgetPageAssets() {
 
     m_gameArtworkDecodeQueue.erase(
         std::remove_if(m_gameArtworkDecodeQueue.begin(), m_gameArtworkDecodeQueue.end(),
-            [&currentGameArtwork](std::uint64_t titleId) {
-                return !currentGameArtwork.count(titleId);
+            [&currentGameArtwork, &warmGameArtwork](std::uint64_t titleId) {
+                return !currentGameArtwork.count(titleId)
+                    && !warmGameArtwork.count(titleId);
             }),
         m_gameArtworkDecodeQueue.end());
     if (m_gameArtworkDecode &&
-        !currentGameArtwork.count(m_gameArtworkDecode->titleId))
+        !currentGameArtwork.count(m_gameArtworkDecode->titleId)
+        && !warmGameArtwork.count(m_gameArtworkDecode->titleId))
         m_gameArtworkDecode->cancelled.store(true);
     if (m_gameArtworkReady &&
-        !currentGameArtwork.count(m_gameArtworkReady->titleId)) {
+        !currentGameArtwork.count(m_gameArtworkReady->titleId)
+        && !warmGameArtwork.count(m_gameArtworkReady->titleId)) {
         m_gameArtworkReady.reset();
         m_gameArtworkUploadTextures = {};
         m_gameArtworkUploadStage = 0;
@@ -4717,7 +4768,7 @@ void WiiUMenuApp::syncWidgetPageAssets() {
     if (m_appLayoutMode == AppLayoutMode::Grid) {
         for (std::size_t i = 0; i < icons.size(); ++i) {
             auto* icon = icons[i].get();
-            if (!icon || !current[i]
+            if (!icon || (!current[i] && !warmGameArtwork.count(icon->titleId()))
                 || (icon->entryKind() != GridEntryKind::Application
                     && icon->entryKind() != GridEntryKind::Folder))
                 continue;
@@ -5269,6 +5320,9 @@ void WiiUMenuApp::configureDynamicLineNavigation(bool animateSidebar) {
     placeLayoutFlipButton();
 
     if (m_grid) {
+        m_grid->setLineCardSize(m_config.carouselCardSize);
+        m_grid->setLineCardGap(m_config.carouselCardGap);
+        m_grid->setLineSelectedPosition(m_config.carouselSelectedPosition);
         // Sidebars stay hidden in folders — never wire titles into them.
         std::vector<nxui::Widget*> leftTargets;
         std::vector<nxui::Widget*> rightTargets;

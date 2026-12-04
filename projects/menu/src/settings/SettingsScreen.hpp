@@ -50,6 +50,16 @@ public:
     }
     void onGridColumnsChange(IntCb cb)  { m_gridColumnsCb = std::move(cb); }
     void onGridRowsChange(IntCb cb)     { m_gridRowsCb = std::move(cb); }
+    void onCarouselCardSizeChange(IntCb cb) { m_carouselCardSizeCb = std::move(cb); }
+    void onCarouselCardGapChange(IntCb cb) { m_carouselCardGapCb = std::move(cb); }
+    void onCarouselSelectedPositionChange(IntCb cb) {
+        m_carouselSelectedPositionCb = std::move(cb);
+    }
+    void setCarouselLayoutState(int size, int gap, int position) {
+        m_carouselCardSize = std::clamp(size, 0, 4);
+        m_carouselCardGap = std::clamp(gap, 0, 4);
+        m_carouselSelectedPosition = std::clamp(position, 0, 2);
+    }
     void onUiLanguageChange(StringCb cb) { m_uiLanguageCb = std::move(cb); }
     void onClockUse12HourChange(BoolCb cb) { m_clockUse12HourCb = std::move(cb); }
     void onWebClockSyncChange(BoolCb cb) { m_webClockSyncCb = std::move(cb); }
@@ -209,6 +219,9 @@ private:
     BoolCb m_separatePortraitLayoutCb;
     IntCb m_gridColumnsCb;
     IntCb m_gridRowsCb;
+    IntCb m_carouselCardSizeCb;
+    IntCb m_carouselCardGapCb;
+    IntCb m_carouselSelectedPositionCb;
     StringCb m_uiLanguageCb;
     BoolCb m_clockUse12HourCb;
     BoolCb m_webClockSyncCb;
@@ -250,6 +263,9 @@ private:
     bool m_separatePortraitLayout = false;
     int m_gridColumns = 5;
     int m_gridRows = 3;
+    int m_carouselCardSize = 2;
+    int m_carouselCardGap = 2;
+    int m_carouselSelectedPosition = 1;
     std::string m_uiLanguageOverride = "auto";
     bool m_clockUse12Hour = false;
     bool m_webClockSyncEnabled = false;
