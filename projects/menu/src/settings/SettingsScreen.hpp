@@ -86,6 +86,9 @@ public:
     void onSteamGridDbArtResolutionChange(IntCb cb) {
         m_steamGridDbArtResolutionCb = std::move(cb);
     }
+    void onSteamGridDbLogoResolutionChange(IntCb cb) {
+        m_steamGridDbLogoResolutionCb = std::move(cb);
+    }
     void onSteamGridDbHeroBlurChange(IntCb cb) {
         m_steamGridDbHeroBlurCb = std::move(cb);
     }
@@ -141,13 +144,14 @@ public:
                              bool showInFolders = true,
                              bool showPosterInDynamicLine = true,
                              bool showLogoInDynamicLine = true,
-                             int heroQuality = 2,
+                             int heroQuality = 3,
                              int heroBlur = 0,
                              bool scanHeroes = true,
                              bool scanLogos = true,
                              bool scanPosters = true,
                              bool scanGridWide = true,
-                             int artResolution = 2) {
+                             int artResolution = 4,
+                             int logoResolution = 4) {
         m_steamGridDbEnabled = enabled;
         m_steamGridDbHasApiKey = hasApiKey;
         m_steamGridDbShowInGrid = showInGrid;
@@ -155,8 +159,9 @@ public:
         m_steamGridDbShowInFolders = showInFolders;
         m_steamGridDbShowPosterInDynamicLine = showPosterInDynamicLine;
         m_steamGridDbShowLogoInDynamicLine = showLogoInDynamicLine;
-        m_steamGridDbHeroQuality = std::clamp(heroQuality, 0, 3);
-        m_steamGridDbArtResolution = std::clamp(artResolution, 0, 2);
+        m_steamGridDbHeroQuality = std::clamp(heroQuality, 0, 5);
+        m_steamGridDbArtResolution = std::clamp(artResolution, 0, 4);
+        m_steamGridDbLogoResolution = std::clamp(logoResolution, 0, 4);
         m_steamGridDbHeroBlur = std::clamp(heroBlur, 0, 10);
         m_steamGridDbScanHeroes = scanHeroes;
         m_steamGridDbScanLogos = scanLogos;
@@ -221,6 +226,7 @@ private:
     BoolCb m_steamGridDbLogoInLineCb;
     IntCb m_steamGridDbHeroQualityCb;
     IntCb m_steamGridDbArtResolutionCb;
+    IntCb m_steamGridDbLogoResolutionCb;
     IntCb m_steamGridDbHeroBlurCb;
     VoidCb m_steamGridDbApiKeyCb;
     VoidCb m_steamGridDbScrapeCb;
@@ -259,8 +265,9 @@ private:
     bool m_steamGridDbShowInFolders = true;
     bool m_steamGridDbShowPosterInDynamicLine = true;
     bool m_steamGridDbShowLogoInDynamicLine = true;
-    int m_steamGridDbHeroQuality = 2;
-    int m_steamGridDbArtResolution = 2;
+    int m_steamGridDbHeroQuality = 3;
+    int m_steamGridDbArtResolution = 4;
+    int m_steamGridDbLogoResolution = 4;
     int m_steamGridDbHeroBlur = 0;
     bool m_steamGridDbScanHeroes = true;
     bool m_steamGridDbScanLogos = true;

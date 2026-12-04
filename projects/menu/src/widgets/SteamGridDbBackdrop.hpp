@@ -25,6 +25,7 @@ public:
     // Low 320×180, Medium 640×360, High 1280×720. Changing size drops GPU
     // textures so MemBlocks are not reused at the wrong dimensions.
     void setHeroCanvas(int width, int height);
+    void setLogoResolution(int resolution);
     // Decode-time blur on the hero canvas only. 0 = off, 1–10 = stepped frost.
     void setHeroBlur(int amount);
     // Drops every artwork cache (uploaded sets, decoded images and the list of
@@ -164,6 +165,7 @@ private:
     int m_heroW = 640;
     int m_heroH = 360;
     int m_heroBlur = 0;
+    int m_logoResolution = 4;
     nxui::AnimatedFloat m_fade{1.f};
     nxui::AnimatedFloat m_artworkOpacity{1.f};
     // Room for opposite-orientation warm of the focused title + a neighbour.

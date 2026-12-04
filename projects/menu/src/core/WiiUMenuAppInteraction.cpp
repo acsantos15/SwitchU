@@ -2394,8 +2394,6 @@ void WiiUMenuApp::showGameContextMenu(GlossyIcon* icon) {
     game.suspended = m_launcher.isAppSuspended(titleId);
     game.canMove = m_openFolderId == 0;
     game.canResize = m_openFolderId == 0;
-    game.canCreateFolder = m_openFolderId == 0
-        && m_folderStore.folderForTitle(titleId) == 0;
     const auto currentSize = gameGridSize(titleId, AppLayoutMode::Grid);
     if (currentSize == switchu::widgets::WidgetSize{2, 1})
         game.sizeIndex = 1;
@@ -2429,10 +2427,6 @@ void WiiUMenuApp::showGameContextMenu(GlossyIcon* icon) {
         }
         enterEditMode();
         m_audio.playSfx(Sfx::Activate);
-    });
-    m_gameOptions->onCreateFolder([this, titleId, title]() {
-        if (m_gameOptions) m_gameOptions->hide();
-        createFolderWithTitle(titleId, title);
     });
     m_gameOptions->onResize([this, titleId](int sizeIndex) {
         switchu::widgets::WidgetSize requested{1, 1};

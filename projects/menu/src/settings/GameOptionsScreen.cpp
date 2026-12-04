@@ -67,19 +67,6 @@ void GameOptionsScreen::buildTabs() {
     data.name = i18n.tr("game.data_management", "Data Management");
     data.glyph = TabGlyph::Storage;
 
-    if (m_game.canCreateFolder) {
-        SettingItem folder;
-        folder.label = i18n.tr("game.create_folder", "Create folder");
-        folder.buttonLabel = i18n.tr("button.create", "Create");
-        folder.description = i18n.tr(
-            "game.create_folder_desc", "Create a folder and move this game into it.");
-        folder.type = ItemType::Action;
-        folder.onChange = [this](SettingItem&) {
-            if (m_createFolderCb) m_createFolderCb();
-        };
-        data.items.push_back(std::move(folder));
-    }
-
     if (m_game.canMove) {
         SettingItem move;
         move.label = i18n.tr("game.move_title", "Move software");

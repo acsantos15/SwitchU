@@ -335,7 +335,8 @@ void WiiUMenuApp::createSettings() {
                                     m_config.steamGridDbScanLogos,
                                     m_config.steamGridDbScanPosters,
                                     m_config.steamGridDbScanGridWide,
-                                    m_config.steamGridDbArtResolution);
+                                    m_config.steamGridDbArtResolution,
+                                    m_config.steamGridDbLogoResolution);
 
     m_settings->onNavigateSfx([this]() { m_audio.playSfx(Sfx::Navigate); });
     m_settings->onActivateSfx([this]() { m_audio.playSfx(Sfx::Activate); });
@@ -628,7 +629,7 @@ void WiiUMenuApp::createSettings() {
         syncSteamGridDbLogoArea();
     });
     m_settings->onSteamGridDbHeroQualityChange([this](int quality) {
-        m_config.steamGridDbHeroQuality = std::clamp(quality, 0, 3);
+        m_config.steamGridDbHeroQuality = std::clamp(quality, 0, 5);
         m_config.save();
         applySteamGridDbHeroPresentation();
         if (m_steamGridDbBackdrop) {
@@ -639,13 +640,21 @@ void WiiUMenuApp::createSettings() {
         showFocusedSteamGridDbArtwork(true);
     });
     m_settings->onSteamGridDbArtResolutionChange([this](int resolution) {
-        m_config.steamGridDbArtResolution = std::clamp(resolution, 0, 2);
+        m_config.steamGridDbArtResolution = std::clamp(resolution, 0, 4);
         m_config.save();
         m_iconStreamer.setArtworkResolution(m_config.steamGridDbArtResolution);
         if (m_grid) {
             m_iconStreamer.forceReload(m_grid->currentPage(), m_grid->iconsPerPage(),
                                        app().gpu(), app().renderer(), m_grid->allIcons());
         }
+    });
+    m_settings->onSteamGridDbLogoResolutionChange([this](int resolution) {
+        m_config.steamGridDbLogoResolution = std::clamp(resolution, 0, 4);
+        m_config.save();
+        if (m_steamGridDbBackdrop) {
+            m_steamGridDbBackdrop->setLogoResolution(m_config.steamGridDbLogoResolution);
+        }
+        showFocusedSteamGridDbArtwork(true);
     });
     m_settings->onSteamGridDbHeroBlurChange([this](int amount) {
         m_config.steamGridDbHeroBlur = std::clamp(amount, 0, 10);
@@ -831,7 +840,8 @@ void WiiUMenuApp::editSteamGridDbApiKey() {
                                              m_config.steamGridDbScanLogos,
                                              m_config.steamGridDbScanPosters,
                                              m_config.steamGridDbScanGridWide,
-                                             m_config.steamGridDbArtResolution);
+                                             m_config.steamGridDbArtResolution,
+                                             m_config.steamGridDbLogoResolution);
             m_settings->refreshCurrentTabWidgets();
             m_settings->requestToast(value.empty()
                 ? nxui::I18n::instance().tr("settings.steamgriddb.key_cleared", "API key cleared.")
@@ -1925,9 +1935,12 @@ void WiiUMenuApp::applySteamGridDbHeroPresentation() {
     int h = 360;
     switch (m_config.steamGridDbHeroQuality) {
         case 0: w = 0; h = 0; break;
-        case 1: w = 320; h = 180; break;
-        case 3: w = 1280; h = 720; break;
-        default: break;
+        case 1: w = 160; h = 90; break;
+        case 2: w = 320; h = 180; break;
+        case 3: w = 640; h = 360; break;
+        case 4: w = 960; h = 540; break;
+        case 5: w = 1280; h = 720; break;
+        default: w = 640; h = 360; break;
     }
     const bool portrait = m_homeLayout.isPortrait();
     // Match Customize Hero: landscape slot ↔ wide canvas, portrait slot ↔ tall
@@ -1938,6 +1951,7 @@ void WiiUMenuApp::applySteamGridDbHeroPresentation() {
         std::swap(w, h);
     m_steamGridDbBackdrop->setPortraitBackdrop(portrait);
     m_steamGridDbBackdrop->setHeroCanvas(w, h);
+    m_steamGridDbBackdrop->setLogoResolution(m_config.steamGridDbLogoResolution);
     m_steamGridDbBackdrop->setHeroBlur(m_config.steamGridDbHeroBlur);
 }
 

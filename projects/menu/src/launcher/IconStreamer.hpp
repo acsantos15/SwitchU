@@ -212,7 +212,7 @@ private:
     std::vector<int> m_freeSlots;
 
     int m_lastPage = -1;
-    int m_artworkResolution = 2;
+    int m_artworkResolution = 4;
     int m_lastIconsPerPage = -1;
     int m_pinnedIndex = -1;
 

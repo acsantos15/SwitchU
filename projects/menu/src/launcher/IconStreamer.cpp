@@ -46,7 +46,7 @@ void IconStreamer::setIconDataLoader(IconDataLoader loader) {
 }
 
 void IconStreamer::setArtworkResolution(int resolution) {
-    resolution = std::clamp(resolution, 0, 2);
+    resolution = std::clamp(resolution, 0, 4);
     if (m_artworkResolution == resolution)
         return;
     m_artworkResolution = resolution;
@@ -711,7 +711,8 @@ void IconStreamer::onPageChanged(int currentPage, int iconsPerPage,
         PreferPosterQuery preferQuery = m_preferPosterQuery;
         const bool preferPoster = m_preferPosterArt
             || (preferQuery && preferQuery(titleId));
-        const int scalePercent = m_artworkResolution == 0 ? 50 : m_artworkResolution == 1 ? 75 : 100;
+        static constexpr int kScalePercent[] = {25, 50, 75, 90, 100};
+        const int scalePercent = kScalePercent[std::clamp(m_artworkResolution, 0, 4)];
         const int maxWidth = std::max(1, kPosterFitMaxW * scalePercent / 100);
         const int maxHeight = std::max(1, kPosterFitMaxH * scalePercent / 100);
         auto work = [state, titleId, loader, preferPoster, maxWidth, maxHeight,
@@ -826,7 +827,8 @@ void IconStreamer::startShadowPrefetch(bool preferPoster,
         auto state = entry.state;
         const bool titlePreferPoster = preferPoster
             || (preferQuery && preferQuery(titleId));
-        const int scalePercent = m_artworkResolution == 0 ? 50 : m_artworkResolution == 1 ? 75 : 100;
+        static constexpr int kScalePercent[] = {25, 50, 75, 90, 100};
+        const int scalePercent = kScalePercent[std::clamp(m_artworkResolution, 0, 4)];
         const int maxWidth = std::max(1, kPosterFitMaxW * scalePercent / 100);
         const int maxHeight = std::max(1, kPosterFitMaxH * scalePercent / 100);
         auto work = [state, titleId, loader, titlePreferPoster, maxWidth, maxHeight]() {

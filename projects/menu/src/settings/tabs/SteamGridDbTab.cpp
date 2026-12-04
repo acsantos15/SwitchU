@@ -109,21 +109,23 @@ SettingsScreen::Tab settings::tabs::SteamGridDbTab::build(SettingsScreen& screen
 
     SettingItem quality;
     quality.type = ItemType::Selector;
-    quality.label = i18n.tr("settings.steamgriddb.hero_quality", "Hero backdrop quality");
+    quality.label = i18n.tr("settings.steamgriddb.hero_quality", "Hero resolution");
     quality.options = {
         i18n.tr("settings.steamgriddb.hero_quality_off", "Off (don't store files)"),
-        i18n.tr("settings.steamgriddb.hero_quality_low", "Low (320, 4×)"),
-        i18n.tr("settings.steamgriddb.hero_quality_medium", "Medium (640, 2×)"),
-        i18n.tr("settings.steamgriddb.hero_quality_high", "High (full 1280)")
+        i18n.tr("settings.steamgriddb.quality_very_low", "Very low (160px)"),
+        i18n.tr("settings.steamgriddb.quality_low", "Low (320px)"),
+        i18n.tr("settings.steamgriddb.quality_medium", "Medium (640px)"),
+        i18n.tr("settings.steamgriddb.quality_high", "High (960px)"),
+        i18n.tr("settings.steamgriddb.quality_full", "Full (1280px)")
     };
-    quality.intVal = std::clamp(screen.m_steamGridDbHeroQuality, 0, 3);
+    quality.intVal = std::clamp(screen.m_steamGridDbHeroQuality, 0, 5);
     quality.indentLevel = 1;
     quality.enabled = screen.m_steamGridDbEnabled;
     auto applyHeroQualityDesc = [](SettingItem& self) {
         auto& i18n = nxui::I18n::instance();
-        if (self.intVal >= 3) {
+        if (self.intVal >= 4) {
             self.description = i18n.tr("settings.steamgriddb.hero_quality_high_warn",
-                "High uses full-resolution heroes and can hurt HOME performance / hitching.");
+                "High or Full heroes use more GPU memory and can hurt HOME performance.");
             self.descriptionAlert = true;
         } else {
             self.description = i18n.tr("settings.steamgriddb.hero_quality_desc",
@@ -135,12 +137,56 @@ SettingsScreen::Tab settings::tabs::SteamGridDbTab::build(SettingsScreen& screen
     quality.onChange = [&screen, applyHeroQualityDesc](SettingItem& self) {
         if (!screen.m_steamGridDbEnabled)
             return;
-        screen.m_steamGridDbHeroQuality = std::clamp(self.intVal, 0, 3);
+        screen.m_steamGridDbHeroQuality = std::clamp(self.intVal, 0, 5);
         applyHeroQualityDesc(self);
         if (screen.m_steamGridDbHeroQualityCb)
             screen.m_steamGridDbHeroQualityCb(screen.m_steamGridDbHeroQuality);
     };
     tab.items.push_back(std::move(quality));
+
+    auto qualityOptions = [&i18n]() {
+        return std::vector<std::string>{
+            i18n.tr("settings.steamgriddb.quality_very_low", "Very low (25%)"),
+            i18n.tr("settings.steamgriddb.quality_low", "Low (50%)"),
+            i18n.tr("settings.steamgriddb.quality_medium", "Medium (75%)"),
+            i18n.tr("settings.steamgriddb.quality_high", "High (90%)"),
+            i18n.tr("settings.steamgriddb.quality_full", "Full (100%)")
+        };
+    };
+
+    SettingItem logoResolution;
+    logoResolution.type = ItemType::Selector;
+    logoResolution.label = i18n.tr("settings.steamgriddb.logo_resolution", "Logo resolution");
+    logoResolution.description = i18n.tr("settings.steamgriddb.logo_resolution_desc",
+        "Reduce decoded logo size to lower GPU memory use. Original downloads stay unchanged.");
+    logoResolution.options = qualityOptions();
+    logoResolution.intVal = std::clamp(screen.m_steamGridDbLogoResolution, 0, 4);
+    logoResolution.indentLevel = 1;
+    logoResolution.enabled = screen.m_steamGridDbEnabled;
+    logoResolution.onChange = [&screen](SettingItem& self) {
+        if (!screen.m_steamGridDbEnabled) return;
+        screen.m_steamGridDbLogoResolution = std::clamp(self.intVal, 0, 4);
+        if (screen.m_steamGridDbLogoResolutionCb)
+            screen.m_steamGridDbLogoResolutionCb(screen.m_steamGridDbLogoResolution);
+    };
+    tab.items.push_back(std::move(logoResolution));
+
+    SettingItem artResolution;
+    artResolution.type = ItemType::Selector;
+    artResolution.label = i18n.tr("settings.steamgriddb.art_resolution", "Poster and tile resolution");
+    artResolution.description = i18n.tr("settings.steamgriddb.art_resolution_desc",
+        "Reduce decoded poster and tile size to lower GPU memory use. Original downloads stay unchanged.");
+    artResolution.options = qualityOptions();
+    artResolution.intVal = std::clamp(screen.m_steamGridDbArtResolution, 0, 4);
+    artResolution.indentLevel = 1;
+    artResolution.enabled = screen.m_steamGridDbEnabled;
+    artResolution.onChange = [&screen](SettingItem& self) {
+        if (!screen.m_steamGridDbEnabled) return;
+        screen.m_steamGridDbArtResolution = std::clamp(self.intVal, 0, 4);
+        if (screen.m_steamGridDbArtResolutionCb)
+            screen.m_steamGridDbArtResolutionCb(screen.m_steamGridDbArtResolution);
+    };
+    tab.items.push_back(std::move(artResolution));
 
     SettingItem blur;
     blur.type = ItemType::Slider;
@@ -154,36 +200,13 @@ SettingsScreen::Tab settings::tabs::SteamGridDbTab::build(SettingsScreen& screen
     blur.peekBackground = true;
     blur.enabled = screen.m_steamGridDbEnabled && screen.m_steamGridDbHeroQuality != 0;
     blur.onChange = [&screen](SettingItem& self) {
-        if (!screen.m_steamGridDbEnabled)
-            return;
+        if (!screen.m_steamGridDbEnabled) return;
         screen.m_steamGridDbHeroBlur = std::clamp(
             static_cast<int>(std::lround(self.floatVal * 10.f)), 0, 10);
         if (screen.m_steamGridDbHeroBlurCb)
             screen.m_steamGridDbHeroBlurCb(screen.m_steamGridDbHeroBlur);
     };
     tab.items.push_back(std::move(blur));
-
-    SettingItem artResolution;
-    artResolution.type = ItemType::Selector;
-    artResolution.label = i18n.tr("settings.steamgriddb.art_resolution", "Tile artwork resolution");
-    artResolution.description = i18n.tr("settings.steamgriddb.art_resolution_desc",
-        "Lower resolutions use less GPU memory and may improve HOME performance. Downloaded files are unchanged.");
-    artResolution.options = {
-        i18n.tr("settings.steamgriddb.art_resolution_low", "Low (50%)"),
-        i18n.tr("settings.steamgriddb.art_resolution_medium", "Medium (75%)"),
-        i18n.tr("settings.steamgriddb.art_resolution_high", "High (100%)")
-    };
-    artResolution.intVal = std::clamp(screen.m_steamGridDbArtResolution, 0, 2);
-    artResolution.indentLevel = 1;
-    artResolution.enabled = screen.m_steamGridDbEnabled;
-    artResolution.onChange = [&screen](SettingItem& self) {
-        if (!screen.m_steamGridDbEnabled)
-            return;
-        screen.m_steamGridDbArtResolution = std::clamp(self.intVal, 0, 2);
-        if (screen.m_steamGridDbArtResolutionCb)
-            screen.m_steamGridDbArtResolutionCb(screen.m_steamGridDbArtResolution);
-    };
-    tab.items.push_back(std::move(artResolution));
 
     SettingItem apiKey;
     apiKey.type = ItemType::Action;
@@ -322,24 +345,24 @@ SettingsScreen::Tab settings::tabs::SteamGridDbTab::build(SettingsScreen& screen
 
     tab.onUpdate = [](SettingsScreen::Tab& current, TabbedOverlayScreen& base) {
         auto& owner = static_cast<SettingsScreen&>(base);
-        // 0 section, 1 master, 2-8 view/quality/blur, 9 API key, then scan/storage.
-        if (current.items.size() < 20) return;
+        // 0 section, 1 master, 2-10 view and artwork controls, 11 API key.
+        if (current.items.size() < 22) return;
 
-        for (int i = 2; i <= 8; ++i) {
+        for (int i = 2; i <= 10; ++i) {
             current.items[static_cast<std::size_t>(i)].enabled = owner.m_steamGridDbEnabled;
             current.items[static_cast<std::size_t>(i)].indentLevel = 1;
         }
-        current.items[8].enabled = owner.m_steamGridDbEnabled
+        current.items[10].enabled = owner.m_steamGridDbEnabled
             && owner.m_steamGridDbHeroQuality != 0;
 
-        auto& key = current.items[9];
+        auto& key = current.items[11];
         key.description = owner.m_steamGridDbHasApiKey
             ? nxui::I18n::instance().tr("settings.steamgriddb.api_key_set", "Configured (hidden)")
             : nxui::I18n::instance().tr("settings.steamgriddb.api_key_missing", "Not configured");
 
         // Scan heroes (after Search action) follows Hero quality Off.
         // 10=scan section, 11=Search, 12=Heroes, …
-        current.items[12].enabled = owner.m_steamGridDbHeroQuality != 0;
+        current.items[14].enabled = owner.m_steamGridDbHeroQuality != 0;
         (void)base;
     };
 

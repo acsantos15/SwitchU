@@ -17,7 +17,6 @@ public:
         bool suspended = false;
         bool canMove = true;
         bool canResize = true;
-        bool canCreateFolder = false;
         int sizeIndex = 0;
         bool hasHeroArt = false;
         bool hasHeroPresentation = false;
@@ -38,7 +37,6 @@ public:
                                 bool hasHeroPresentation = false,
                                 bool hasSquareCover = false);
     void onMove(VoidCb cb) { m_moveCb = std::move(cb); }
-    void onCreateFolder(VoidCb cb) { m_createFolderCb = std::move(cb); }
     void onResize(IntCb cb) { m_resizeCb = std::move(cb); }
     void onCloseSoftware(VoidCb cb) { m_closeSoftwareCb = std::move(cb); }
     void onDeleteSoftware(VoidCb cb) { m_deleteSoftwareCb = std::move(cb); }
@@ -63,7 +61,6 @@ protected:
 private:
     GameInfo m_game;
     VoidCb m_moveCb;
-    VoidCb m_createFolderCb;
     IntCb m_resizeCb;
     VoidCb m_closeSoftwareCb;
     VoidCb m_deleteSoftwareCb;

@@ -74,6 +74,19 @@ void SteamGridDbBackdrop::setHeroCanvas(int width, int height) {
     m_holdDisplayedHero = hadDisplay;
 }
 
+void SteamGridDbBackdrop::setLogoResolution(int resolution) {
+    const int next = std::clamp(resolution, 0, 4);
+    if (m_logoResolution == next)
+        return;
+    m_logoResolution = next;
+    if (m_pendingDecode && m_pendingDecode->state)
+        m_pendingDecode->state->cancelled.store(true);
+    m_pendingDecode.reset();
+    m_readyArtwork.reset();
+    m_uploadStage = 0;
+    invalidateArtworkCaches();
+}
+
 void SteamGridDbBackdrop::setHeroBlur(int amount) {
     const int next = std::clamp(amount, 0, 10);
     if (m_heroBlur == next)
@@ -718,8 +731,13 @@ void SteamGridDbBackdrop::startPendingDecode(std::uint64_t heroTitleId,
     const int heroW = m_heroW;
     const int heroH = m_heroH;
     const int blur = m_heroBlur;
+    static constexpr int kLogoScalePercent[] = {25, 50, 75, 90, 100};
+    const int logoScale = kLogoScalePercent[std::clamp(m_logoResolution, 0, 4)];
+    const int logoW = std::max(1, 384 * logoScale / 100);
+    const int logoH = std::max(1, 192 * logoScale / 100);
     const auto presentation = SteamGridDbManager::heroPresentation(heroTitleId, portrait);
-    auto work = [state, heroTitleId, logoTitleId, heroW, heroH, blur, presentation,
+    auto work = [state, heroTitleId, logoTitleId, heroW, heroH, blur,
+                 logoW, logoH, presentation,
                  logoOnly]() {
         const auto started = std::chrono::steady_clock::now();
         if (!logoOnly && heroTitleId != 0 && heroW > 0 && heroH > 0) {
@@ -737,7 +755,7 @@ void SteamGridDbBackdrop::startPendingDecode(std::uint64_t heroTitleId,
         }
         if (!state->cancelled.load() && logoTitleId != 0) {
             state->artwork.logo = decodeImage(
-                SteamGridDbManager::logoPath(logoTitleId), 384, 192, false);
+                SteamGridDbManager::logoPath(logoTitleId), logoW, logoH, false);
         }
         state->artwork.decodeMilliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now() - started).count();
