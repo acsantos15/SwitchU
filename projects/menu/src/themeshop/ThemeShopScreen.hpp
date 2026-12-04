@@ -75,6 +75,9 @@ public:
     void onSfxVolumeChange(FloatCb cb)   { m_sfxVolumeCb = std::move(cb); }
     void onGridColumnsChange(IntCb cb)   { m_gridColumnsCb = std::move(cb); }
     void onGridRowsChange(IntCb cb)      { m_gridRowsCb = std::move(cb); }
+    void onCarouselCardSizeChange(IntCb cb) { m_carouselCardSizeCb = std::move(cb); }
+    void onCarouselCardGapChange(IntCb cb) { m_carouselCardGapCb = std::move(cb); }
+    void onCarouselSelectedPositionChange(IntCb cb) { m_carouselSelectedPositionCb = std::move(cb); }
     void onActionHintStyleChange(IntCb cb) { m_actionHintStyleCb = std::move(cb); }
     void onSortLargeTilesChange(BoolCb cb) { m_sortLargeTilesCb = std::move(cb); }
     void onBatterySaverChange(BoolCb cb) { m_batterySaverCb = std::move(cb); }
@@ -147,6 +150,11 @@ public:
     void setGridLayoutState(int columns, int rows) {
         m_gridColumns = std::clamp(columns, 1, 8);
         m_gridRows = std::clamp(rows, 1, 5);
+    }
+    void setCarouselLayoutState(int size, int gap, int position) {
+        m_carouselCardSize = std::clamp(size, 0, 4);
+        m_carouselCardGap = std::clamp(gap, 0, 4);
+        m_carouselSelectedPosition = std::clamp(position, 0, 2);
     }
     void setSortLargeTilesState(bool enabled) { m_sortLargeTiles = enabled; }
     void setBatterySaverState(bool enabled) { m_batterySaver = enabled; }
@@ -496,6 +504,9 @@ private:
     FloatCb m_sfxVolumeCb;
     IntCb m_gridColumnsCb;
     IntCb m_gridRowsCb;
+    IntCb m_carouselCardSizeCb;
+    IntCb m_carouselCardGapCb;
+    IntCb m_carouselSelectedPositionCb;
     IntCb m_actionHintStyleCb;
     BoolCb m_sortLargeTilesCb;
     BoolCb m_batterySaverCb;
@@ -540,6 +551,9 @@ private:
     float m_sfxVolume = 0.7f;
     int m_gridColumns = 5;
     int m_gridRows = 3;
+    int m_carouselCardSize = 2;
+    int m_carouselCardGap = 2;
+    int m_carouselSelectedPosition = 1;
     int m_actionHintStyle = 1;
     bool m_sortLargeTiles = true;
     bool m_batterySaver = false;

@@ -83,65 +83,6 @@ SettingsScreen::Tab settings::tabs::DisplayTab::build(SettingsScreen& screen) {
     }
 
     {
-        SettingItem it;
-        it.label = i18n.tr("settings.display.carousel_card_size", "Carousel Card Size");
-        it.description = i18n.tr("settings.display.carousel_card_size_desc",
-            "Choose the size of game cards in single-row view.");
-        it.type = ItemType::Selector;
-        it.options = {i18n.tr("common.very_small", "Very Small"),
-                      i18n.tr("common.small", "Small"),
-                      i18n.tr("common.medium", "Medium"),
-                      i18n.tr("common.large", "Large"),
-                      i18n.tr("common.very_large", "Very Large")};
-        it.intVal = screen.m_carouselCardSize;
-        it.onChange = [&screen](SettingItem& self) {
-            screen.m_carouselCardSize = std::clamp(self.intVal, 0, 4);
-            if (screen.m_carouselCardSizeCb)
-                screen.m_carouselCardSizeCb(screen.m_carouselCardSize);
-        };
-        t.items.push_back(std::move(it));
-    }
-
-    {
-        SettingItem it;
-        it.label = i18n.tr("settings.display.carousel_card_gap", "Carousel Card Gap");
-        it.description = i18n.tr("settings.display.carousel_card_gap_desc",
-            "Adjust the spacing between cards in single-row view.");
-        it.type = ItemType::Selector;
-        it.options = {i18n.tr("common.very_small", "Very Small"),
-                      i18n.tr("common.small", "Small"),
-                      i18n.tr("common.medium", "Medium"),
-                      i18n.tr("common.large", "Large"),
-                      i18n.tr("common.very_large", "Very Large")};
-        it.intVal = screen.m_carouselCardGap;
-        it.onChange = [&screen](SettingItem& self) {
-            screen.m_carouselCardGap = std::clamp(self.intVal, 0, 4);
-            if (screen.m_carouselCardGapCb)
-                screen.m_carouselCardGapCb(screen.m_carouselCardGap);
-        };
-        t.items.push_back(std::move(it));
-    }
-
-    {
-        SettingItem it;
-        it.label = i18n.tr("settings.display.carousel_selected_position",
-                           "Selected Game Position");
-        it.description = i18n.tr("settings.display.carousel_selected_position_desc",
-            "Place the focused game at the upper-left, center, or lower-left.");
-        it.type = ItemType::Selector;
-        it.options = {i18n.tr("settings.display.carousel_upper_left", "Upper Left (PS4)"),
-                      i18n.tr("settings.display.carousel_middle", "Middle"),
-                      i18n.tr("settings.display.carousel_lower_left", "Lower Left")};
-        it.intVal = screen.m_carouselSelectedPosition;
-        it.onChange = [&screen](SettingItem& self) {
-            screen.m_carouselSelectedPosition = std::clamp(self.intVal, 0, 2);
-            if (screen.m_carouselSelectedPositionCb)
-                screen.m_carouselSelectedPositionCb(screen.m_carouselSelectedPosition);
-        };
-        t.items.push_back(std::move(it));
-    }
-
-    {
         SettingItem it; it.label = i18n.tr("settings.audio.tv_resolution", "TV Resolution"); it.type = ItemType::Selector;
         it.description = i18n.tr("settings.audio.tv_resolution_desc", "Adjust HDMI resolution. Auto uses recommended value.");
         it.options = {

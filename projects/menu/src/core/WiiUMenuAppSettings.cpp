@@ -2461,6 +2461,8 @@ void WiiUMenuApp::createThemeShop() {
     m_themeShop->setRenderContext(&app().gpu(), &app().renderer());
     m_themeShop->setMusicState(m_audio.isPlaying(), m_audio.volume(), m_audio.sfxVolume());
     m_themeShop->setGridLayoutState(m_config.gridColumns, m_config.gridRows);
+    m_themeShop->setCarouselLayoutState(m_config.carouselCardSize,
+        m_config.carouselCardGap, m_config.carouselSelectedPosition);
     m_themeShop->setActionHintStyleState(m_config.actionHintStyle);
     m_themeShop->setSortLargeTilesState(m_config.sortLargeTiles);
     m_themeShop->setBatterySaverState(m_config.batterySaver);
@@ -2556,6 +2558,21 @@ void WiiUMenuApp::createThemeShop() {
             return;
         m_config.gridRows = rows;
         reflowHomeGrid();
+    });
+    m_themeShop->onCarouselCardSizeChange([this](int size) {
+        m_config.carouselCardSize = std::clamp(size, 0, 4);
+        if (m_grid) m_grid->setLineCardSize(m_config.carouselCardSize);
+        m_config.save();
+    });
+    m_themeShop->onCarouselCardGapChange([this](int gap) {
+        m_config.carouselCardGap = std::clamp(gap, 0, 4);
+        if (m_grid) m_grid->setLineCardGap(m_config.carouselCardGap);
+        m_config.save();
+    });
+    m_themeShop->onCarouselSelectedPositionChange([this](int position) {
+        m_config.carouselSelectedPosition = std::clamp(position, 0, 2);
+        if (m_grid) m_grid->setLineSelectedPosition(m_config.carouselSelectedPosition);
+        m_config.save();
     });
     m_themeShop->onActionHintStyleChange([this](int style) {
         m_config.actionHintStyle = style == 0 ? "panel" : "capsules";
@@ -3815,6 +3832,8 @@ void WiiUMenuApp::refreshThemeShopState(bool rebuildTab, bool forceEntries) {
     }
     m_themeShop->setMusicState(m_audio.isPlaying(), m_audio.volume(), m_audio.sfxVolume());
     m_themeShop->setGridLayoutState(m_config.gridColumns, m_config.gridRows);
+    m_themeShop->setCarouselLayoutState(m_config.carouselCardSize,
+        m_config.carouselCardGap, m_config.carouselSelectedPosition);
     m_themeShop->setActionHintStyleState(m_config.actionHintStyle);
     m_themeShop->setSortLargeTilesState(m_config.sortLargeTiles);
     m_themeShop->setBatterySaverState(m_config.batterySaver);
