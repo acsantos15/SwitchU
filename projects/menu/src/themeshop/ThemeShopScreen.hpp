@@ -78,6 +78,7 @@ public:
     void onCarouselCardSizeChange(IntCb cb) { m_carouselCardSizeCb = std::move(cb); }
     void onCarouselCardGapChange(IntCb cb) { m_carouselCardGapCb = std::move(cb); }
     void onCarouselSelectedPositionChange(IntCb cb) { m_carouselSelectedPositionCb = std::move(cb); }
+    void onCarouselCartridgeFrameChange(BoolCb cb) { m_carouselCartridgeFrameCb = std::move(cb); }
     void onActionHintStyleChange(IntCb cb) { m_actionHintStyleCb = std::move(cb); }
     void onSortLargeTilesChange(BoolCb cb) { m_sortLargeTilesCb = std::move(cb); }
     void onBatterySaverChange(BoolCb cb) { m_batterySaverCb = std::move(cb); }
@@ -156,6 +157,7 @@ public:
         m_carouselCardGap = std::clamp(gap, 0, 4);
         m_carouselSelectedPosition = std::clamp(position, 0, 2);
     }
+    void setCarouselCartridgeFrameState(bool enabled) { m_carouselCartridgeFrame = enabled; }
     void setSortLargeTilesState(bool enabled) { m_sortLargeTiles = enabled; }
     void setBatterySaverState(bool enabled) { m_batterySaver = enabled; }
     void setLockScreenState(bool enabled) { m_lockScreenEnabled = enabled; }
@@ -507,6 +509,7 @@ private:
     IntCb m_carouselCardSizeCb;
     IntCb m_carouselCardGapCb;
     IntCb m_carouselSelectedPositionCb;
+    BoolCb m_carouselCartridgeFrameCb;
     IntCb m_actionHintStyleCb;
     BoolCb m_sortLargeTilesCb;
     BoolCb m_batterySaverCb;
@@ -554,6 +557,7 @@ private:
     int m_carouselCardSize = 2;
     int m_carouselCardGap = 2;
     int m_carouselSelectedPosition = 1;
+    bool m_carouselCartridgeFrame = false;
     int m_actionHintStyle = 1;
     bool m_sortLargeTiles = true;
     bool m_batterySaver = false;

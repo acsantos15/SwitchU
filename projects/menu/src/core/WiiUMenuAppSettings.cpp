@@ -2463,6 +2463,7 @@ void WiiUMenuApp::createThemeShop() {
     m_themeShop->setGridLayoutState(m_config.gridColumns, m_config.gridRows);
     m_themeShop->setCarouselLayoutState(m_config.carouselCardSize,
         m_config.carouselCardGap, m_config.carouselSelectedPosition);
+    m_themeShop->setCarouselCartridgeFrameState(m_config.carouselCartridgeFrame);
     m_themeShop->setActionHintStyleState(m_config.actionHintStyle);
     m_themeShop->setSortLargeTilesState(m_config.sortLargeTiles);
     m_themeShop->setBatterySaverState(m_config.batterySaver);
@@ -2572,6 +2573,18 @@ void WiiUMenuApp::createThemeShop() {
     m_themeShop->onCarouselSelectedPositionChange([this](int position) {
         m_config.carouselSelectedPosition = std::clamp(position, 0, 2);
         if (m_grid) m_grid->setLineSelectedPosition(m_config.carouselSelectedPosition);
+        m_config.save();
+    });
+    m_themeShop->onCarouselCartridgeFrameChange([this](bool enabled) {
+        m_config.carouselCartridgeFrame = enabled;
+        if (m_grid) {
+            const bool carousel = m_appLayoutMode == AppLayoutMode::DynamicLine;
+            for (const auto& icon : m_grid->allIcons()) {
+                if (!icon) continue;
+                icon->setCartridgeFrameEnabled(
+                    enabled && carousel && icon->isCarouselPosterCard());
+            }
+        }
         m_config.save();
     });
     m_themeShop->onActionHintStyleChange([this](int style) {
@@ -3834,6 +3847,7 @@ void WiiUMenuApp::refreshThemeShopState(bool rebuildTab, bool forceEntries) {
     m_themeShop->setGridLayoutState(m_config.gridColumns, m_config.gridRows);
     m_themeShop->setCarouselLayoutState(m_config.carouselCardSize,
         m_config.carouselCardGap, m_config.carouselSelectedPosition);
+    m_themeShop->setCarouselCartridgeFrameState(m_config.carouselCartridgeFrame);
     m_themeShop->setActionHintStyleState(m_config.actionHintStyle);
     m_themeShop->setSortLargeTilesState(m_config.sortLargeTiles);
     m_themeShop->setBatterySaverState(m_config.batterySaver);

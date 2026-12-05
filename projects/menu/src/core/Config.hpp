@@ -78,6 +78,7 @@ struct AppConfig {
     int carouselCardSize = 2;
     int carouselCardGap = 2;
     int carouselSelectedPosition = 1;
+    bool carouselCartridgeFrame = false;
     // Fullscreen hero GPU canvas. Tiles/posters are unchanged.
     // 0 = Off (no backdrop; skip new hero downloads), 1 = Low 320×180,
     // 2 = Medium 640×360, 3 = High 1280×720. Default Medium.

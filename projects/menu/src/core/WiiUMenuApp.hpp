@@ -798,6 +798,7 @@ private:
     std::shared_ptr<TextEntryScreen>      m_textEntry;
 
     nxui::Texture m_gameCardTex;
+    nxui::Texture m_switchLogoTex;
     nxui::Texture m_giftTex;
     nxui::Texture m_arrowTexLeft;
     nxui::Texture m_arrowTexRight;

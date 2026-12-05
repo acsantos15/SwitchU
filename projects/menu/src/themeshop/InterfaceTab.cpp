@@ -148,6 +148,22 @@ ThemeShopScreen::Tab themeshop::tabs::InterfaceTab::build(ThemeShopScreen& scree
         };
         t.items.push_back(std::move(it));
     }
+    {
+        SettingItem it;
+        it.label = i18n.tr("themeshop.options.carousel_cartridge_frame", "Cartridge Frame");
+        it.description = i18n.tr(
+            "themeshop.options.carousel_cartridge_frame_desc",
+            "Show a cartridge style shell around poster cards in the single-row carousel.");
+        it.type = ItemType::Toggle;
+        it.boolVal = screen.m_carouselCartridgeFrame;
+        it.anim01 = it.boolVal ? 1.f : 0.f;
+        it.onChange = [&screen](SettingItem& self) {
+            screen.m_carouselCartridgeFrame = self.boolVal;
+            if (screen.m_carouselCartridgeFrameCb)
+                screen.m_carouselCartridgeFrameCb(self.boolVal);
+        };
+        t.items.push_back(std::move(it));
+    }
 
     {
         SettingItem it;

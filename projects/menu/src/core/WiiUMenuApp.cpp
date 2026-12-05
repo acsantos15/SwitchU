@@ -1424,6 +1424,8 @@ void WiiUMenuApp::loadResources() {
 
 void WiiUMenuApp::loadStaticTextures() {
     DebugLog::log("[init] loadResources: static textures");
+    m_switchLogoTex.loadFromFile(app().gpu(), app().renderer(),
+                                 "romfs:/branding/nintendo-switch-logo.png", 256);
     std::string gameCardPath = std::string(SD_ASSETS) + "/icons/default/gamecard.png";
     if (m_gameCardTex.loadFromFile(app().gpu(), app().renderer(), gameCardPath))
         m_loadedGameCardPath = gameCardPath;
@@ -5713,7 +5715,9 @@ bool WiiUMenuApp::tryCommitInPlaceLayoutMorph(std::uint64_t focused) {
             else if (icon->entryKind() == GridEntryKind::Application)
                 posterTile = SteamGridDbManager::hasPoster(icon->titleId());
         }
-        icon->setPosterFrame(posterTile);
+        icon->setPosterFrame(posterTile, true);
+        icon->setCartridgeFrameEnabled(
+            m_config.carouselCartridgeFrame && posterTile);
     }
     const long posterLoopMs = morphStepMs();
 
@@ -6072,7 +6076,9 @@ void WiiUMenuApp::syncSingleRowPosterPresentation(bool forceReloadIcons) {
             else if (icon->entryKind() == GridEntryKind::Application)
                 posterTile = SteamGridDbManager::hasPoster(icon->titleId());
         }
-        icon->setPosterFrame(posterTile);
+        icon->setPosterFrame(posterTile, true);
+        icon->setCartridgeFrameEnabled(
+            m_config.carouselCartridgeFrame && posterTile);
     }
     m_grid->invalidateLineLayout();
 
@@ -7911,7 +7917,11 @@ std::shared_ptr<GlossyIcon> WiiUMenuApp::makeIcon(const AppEntry& entry) {
                 "accessibility.hints.widget", "Plus for widget options. Y to move."));
         }
         // Match folders: tall frame in single-row when posters are enabled.
-        icon->setPosterFrame(preferSingleRowPosters());
+        const bool carouselPoster = m_appLayoutMode == AppLayoutMode::DynamicLine
+            && preferSingleRowPosters();
+        icon->setPosterFrame(carouselPoster, carouselPoster);
+        icon->setCartridgeFrameEnabled(
+            m_config.carouselCartridgeFrame && carouselPoster);
         return icon;
     }
 
@@ -7940,9 +7950,14 @@ std::shared_ptr<GlossyIcon> WiiUMenuApp::makeIcon(const AppEntry& entry) {
         icon->setGridSpan(entry.widgetColumns, entry.widgetRows);
         const bool tallPosterTile = switchu::widgets::isTallPosterGameTile(
             entry.widgetColumns, entry.widgetRows);
+        const bool hasPoster = SteamGridDbManager::hasPoster(entry.titleId);
+        const bool carouselPoster = m_appLayoutMode == AppLayoutMode::DynamicLine
+            && preferSingleRowPosters() && hasPoster;
         icon->setPosterFrame(
-            (preferSingleRowPosters() || tallPosterTile)
-            && SteamGridDbManager::hasPoster(entry.titleId));
+            (preferSingleRowPosters() || tallPosterTile) && hasPoster,
+            carouselPoster);
+        icon->setCartridgeFrameEnabled(
+            m_config.carouselCartridgeFrame && carouselPoster);
         const bool landscapeTile = switchu::widgets::isLandscapeWideGameTile(
             entry.widgetColumns, entry.widgetRows);
         // Queue decode only — applyFolderCovers attaches art inside folder chrome.
@@ -7976,6 +7991,7 @@ std::shared_ptr<GlossyIcon> WiiUMenuApp::makeIcon(const AppEntry& entry) {
     icon->setLoadingColor(m_theme.cursorNormal);
     icon->setIsGameCard(entry.isGameCard());
     icon->setGameCardTexture(&m_gameCardTex);
+    icon->setCartridgeLogoTexture(&m_switchLogoTex);
     icon->setGiftTexture(&m_giftTex);
     icon->setNotLaunchable(!entry.isLaunchable());
     const bool gifted = m_giftStore.isGifted(entry.titleId);
@@ -7986,9 +8002,14 @@ std::shared_ptr<GlossyIcon> WiiUMenuApp::makeIcon(const AppEntry& entry) {
         {
             const bool tallPosterTile = switchu::widgets::isTallPosterGameTile(
                 entry.widgetColumns, entry.widgetRows);
+            const bool hasPoster = SteamGridDbManager::hasPoster(entry.titleId);
+            const bool carouselPoster = m_appLayoutMode == AppLayoutMode::DynamicLine
+                && preferSingleRowPosters() && hasPoster;
             icon->setPosterFrame(
-                (preferSingleRowPosters() || tallPosterTile)
-                && SteamGridDbManager::hasPoster(entry.titleId));
+                (preferSingleRowPosters() || tallPosterTile) && hasPoster,
+                carouselPoster);
+            icon->setCartridgeFrameEnabled(
+                m_config.carouselCartridgeFrame && carouselPoster);
         }
         icon->setGridSpan(entry.widgetColumns, entry.widgetRows);
         const bool landscapeTile = switchu::widgets::isLandscapeWideGameTile(

@@ -124,6 +124,7 @@ bool AppConfig::load() {
     carouselCardGap = std::clamp(carouselCardGap, 0, 4);
     readJsonOpt(j, "carouselSelectedPosition", carouselSelectedPosition);
     carouselSelectedPosition = std::clamp(carouselSelectedPosition, 0, 2);
+    readJsonOpt(j, "carouselCartridgeFrame", carouselCartridgeFrame);
     const bool hasHeroQuality = j.find("steamGridDbHeroQuality") != j.end();
     readJsonOpt(j, "steamGridDbHeroQuality", steamGridDbHeroQuality);
     int qualityScale = 0;
@@ -386,6 +387,7 @@ bool AppConfig::save() const {
     j["carouselCardSize"] = std::clamp(carouselCardSize, 0, 4);
     j["carouselCardGap"] = std::clamp(carouselCardGap, 0, 4);
     j["carouselSelectedPosition"] = std::clamp(carouselSelectedPosition, 0, 2);
+    j["carouselCartridgeFrame"] = carouselCartridgeFrame;
     j["steamGridDbHeroQuality"] = std::clamp(steamGridDbHeroQuality, 0, 5);
     j["steamGridDbHeroQualityScale"] = 5;
     j["steamGridDbLogoResolution"] = std::clamp(steamGridDbLogoResolution, 0, 4);

@@ -845,6 +845,8 @@
       "theme_music_play_desc": "Start added theme tracks after Apply.",
       "battery_saver": "Battery Saver",
       "battery_saver_desc": "Lighten HOME memory and GPU use.",
+      "carousel_cartridge_frame": "Cartridge Frame",
+      "carousel_cartridge_frame_desc": "Show a cartridge style shell around poster cards in the single-row carousel.",
       "lock_screen": "Lock Screen",
       "lock_screen_desc": "Lock on boot, sleep, and wake.",
       "lock_clock_font": "Clock Font",

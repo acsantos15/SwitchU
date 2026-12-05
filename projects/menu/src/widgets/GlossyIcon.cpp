@@ -70,6 +70,66 @@ nxui::Rect centeredCoverSource(const nxui::Texture& texture,
             sourceWidth, croppedHeight};
 }
 
+void drawSwitchCartridge(nxui::Renderer& ren, const nxui::Rect& bounds,
+                         float radius, float scale, float opacity,
+                         nxui::Texture* poster, nxui::Texture* logo) {
+    const nxui::Rect shell = bounds.shrunk(std::max(2.f, 3.f * scale));
+    const float shellRadius = std::max(7.f, radius - 2.f * scale);
+    const nxui::Color black(0.035f, 0.04f, 0.05f, opacity);
+    const nxui::Color edge(0.22f, 0.23f, 0.25f, opacity);
+    ren.drawRoundedRect(shell, black, shellRadius);
+
+    // The cartridge label uses the reference proportions: a red title bar,
+    // broad artwork window, and a short black foot with the eject notch.
+    const nxui::Rect label{shell.x + shell.width * 0.085f,
+                           shell.y + shell.height * 0.075f,
+                           shell.width * 0.83f,
+                           shell.height * 0.205f};
+    const nxui::Rect art{shell.x + shell.width * 0.085f,
+                         shell.y + shell.height * 0.285f,
+                         shell.width * 0.83f,
+                         shell.height * 0.535f};
+    const nxui::Rect foot{shell.x + shell.width * 0.085f,
+                          shell.y + shell.height * 0.835f,
+                          shell.width * 0.83f,
+                          shell.height * 0.115f};
+    ren.drawRect(art, nxui::Color(0.92f, 0.92f, 0.90f, opacity));
+    if (poster && poster->valid()) {
+        ren.drawTextureSub(poster, centeredCoverSource(*poster, art), art,
+                           nxui::Color::white().withAlpha(opacity));
+    }
+    const nxui::Color switchRed(0.90196f, 0.f, 0.07059f, opacity);
+    ren.drawRoundedRect(label, switchRed,
+        std::max(2.f, 4.f * scale));
+    ren.drawRect(foot, black);
+
+    // Use the official logo artwork rather than a lookalike assembled from
+    // renderer primitives and the system font.
+    if (logo && logo->valid()) {
+        const float logoAspect = static_cast<float>(logo->width()) /
+            std::max(1.f, static_cast<float>(logo->height()));
+        const float logoWidth = std::min(label.width * 0.94f,
+                                         label.height * 0.94f * logoAspect);
+        const float logoHeight = logoWidth / logoAspect;
+        const nxui::Rect logoRect{label.x + (label.width - logoWidth) * 0.5f,
+                                  label.y + (label.height - logoHeight) * 0.5f,
+                                  logoWidth, logoHeight};
+        ren.drawTexture(logo, logoRect,
+                        nxui::Color::white().withAlpha(opacity));
+    }
+
+    // A fine inner rim and the triangular release mark finish the molded case.
+    ren.drawRoundedRectOutline(shell, edge, shellRadius,
+                               std::max(1.f, 1.f * scale));
+    const float notchY = shell.y + shell.height * 0.94f;
+    const float notchW = shell.width * 0.20f;
+    ren.drawTriangle(
+        {shell.x + shell.width * 0.5f - notchW * 0.5f, notchY},
+        {shell.x + shell.width * 0.5f + notchW * 0.5f, notchY},
+        {shell.x + shell.width * 0.5f, notchY + shell.height * 0.035f},
+        nxui::Color(0.015f, 0.02f, 0.025f, opacity));
+}
+
 void decodeWidgetGif(const std::string& path,
                      const std::shared_ptr<WidgetGifDecodeState>& state) {
     if (!state || state->cancelled.load()) return;
@@ -625,6 +685,9 @@ void GlossyIcon::copyWidgetPresentationFrom(GlossyIcon& source) {
     m_wideGameHero = source.m_wideGameHero;
     m_wideGameLogo = source.m_wideGameLogo;
     m_tallGamePoster = source.m_tallGamePoster;
+    m_carouselPoster = source.m_carouselPoster;
+    m_cartridgeFrameEnabled = source.m_cartridgeFrameEnabled;
+    m_cartridgeLogo = source.m_cartridgeLogo;
     m_widgetExternalTexture = source.m_widgetAnimation.hasFrames()
         ? source.m_widgetAnimation.currentFrame()
         : source.m_widgetTexture.get();
@@ -1465,6 +1528,12 @@ void GlossyIcon::onContentRender(nxui::Renderer& ren) {
         args.tileColumns = m_widgetColumns;
         args.tileRows = m_widgetRows;
         switchu::folders::drawFolderStyle(args);
+        return;
+    }
+
+    if (m_entryKind == GridEntryKind::Application
+        && m_cartridgeFrameEnabled && m_carouselPoster) {
+        drawSwitchCartridge(ren, r, rad, s, m_opacity, m_tex, m_cartridgeLogo);
         return;
     }
 

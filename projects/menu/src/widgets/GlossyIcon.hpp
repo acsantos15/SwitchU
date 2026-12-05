@@ -33,8 +33,14 @@ public:
 
     // Single-row only: tall 2:3 frame (apps with poster art, or folders when
     // posters are enabled). Grid view ignores this.
-    void setPosterFrame(bool enabled) { m_posterFrame = enabled; }
+    void setPosterFrame(bool enabled, bool carouselPoster = false) {
+        m_posterFrame = enabled;
+        m_carouselPoster = enabled && carouselPoster;
+    }
     bool usesPosterFrame() const { return m_posterFrame; }
+    bool isCarouselPosterCard() const { return m_carouselPoster; }
+    void setCartridgeFrameEnabled(bool enabled) { m_cartridgeFrameEnabled = enabled; }
+    void setCartridgeLogoTexture(nxui::Texture* texture) { m_cartridgeLogo = texture; }
 
     void setGameCardTexture(nxui::Texture* tex) { m_gameCardTex = tex; }
     nxui::Texture* gameCardTexture() const      { return m_gameCardTex; }
@@ -237,6 +243,9 @@ private:
     };
     std::vector<GiftParticle> m_giftParticles;
     bool        m_posterFrame = false;
+    bool        m_carouselPoster = false;
+    bool        m_cartridgeFrameEnabled = false;
+    nxui::Texture* m_cartridgeLogo = nullptr;
     nxui::Color m_loadingColor = nxui::Color::white();
     float       m_suspendPulse = 0.f;
     int         m_consoleBatteryPercent = 0;
