@@ -559,6 +559,7 @@ private:
     void selectSidebarQuickApp(bool left, std::uint64_t titleId);
     void syncSidebarQuickApp(bool left);
     void launchSidebarQuickApp(bool left);
+    void tickCartridgeSquareArt();
     std::string resolveActiveIconGlyphPath(const char* fileName) const;
     void startThemePackageTransfer(const ThemeCatalogClient::Entry& entry, bool installMode);
     void syncThemePackageTransfer();
@@ -808,6 +809,7 @@ private:
     std::array<nxui::Texture, 2> m_sidebarQuickAppTextures;
     std::array<std::uint64_t, 2> m_sidebarQuickAppTextureIds{};
     std::array<std::shared_ptr<GlossyIcon>, 2> m_sidebarQuickAppLaunchIcons;
+    std::unordered_set<std::uint64_t> m_cartridgeSquareArtMissing;
     nxui::Texture m_giftTex;
     nxui::Texture m_arrowTexLeft;
     nxui::Texture m_arrowTexRight;

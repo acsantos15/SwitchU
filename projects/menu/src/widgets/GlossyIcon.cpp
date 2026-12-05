@@ -688,6 +688,7 @@ void GlossyIcon::copyWidgetPresentationFrom(GlossyIcon& source) {
     m_carouselPoster = source.m_carouselPoster;
     m_cartridgeFrameEnabled = source.m_cartridgeFrameEnabled;
     m_cartridgeLogo = source.m_cartridgeLogo;
+    m_cartridgeArtwork = source.m_cartridgeArtwork;
     m_widgetExternalTexture = source.m_widgetAnimation.hasFrames()
         ? source.m_widgetAnimation.currentFrame()
         : source.m_widgetTexture.get();
@@ -1533,7 +1534,10 @@ void GlossyIcon::onContentRender(nxui::Renderer& ren) {
 
     if (m_entryKind == GridEntryKind::Application
         && m_cartridgeFrameEnabled && m_carouselPoster) {
-        drawSwitchCartridge(ren, r, rad, s, m_opacity, m_tex, m_cartridgeLogo);
+        nxui::Texture* cartridgeArt = m_cartridgeArtwork && m_cartridgeArtwork->valid()
+            ? m_cartridgeArtwork : m_tex;
+        drawSwitchCartridge(ren, r, rad, s, m_opacity, cartridgeArt,
+                            m_cartridgeLogo);
         return;
     }
 

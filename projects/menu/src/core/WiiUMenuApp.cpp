@@ -1425,10 +1425,11 @@ void WiiUMenuApp::loadResources() {
 void WiiUMenuApp::loadStaticTextures() {
     DebugLog::log("[init] loadResources: static textures");
     m_sidebarQuickAppEmptyTex.loadFromFile(
-        app().gpu(), app().renderer(), "romfs:/icons/default/quick_app.png", 128);
+        app().gpu(), app().renderer(),
+        std::string(SD_ASSETS) + "/icons/default/quick_app.png", 128);
     const bool switchLogoLoaded = m_switchLogoTex.loadFromFile(
         app().gpu(), app().renderer(),
-        "romfs:/branding/nintendo-switch-logo.png", 256);
+        std::string(SD_ASSETS) + "/icons/default/nintendo-switch-logo.png", 256);
     DebugLog::log("[branding] Switch cartridge logo loaded=%d size=%dx%d",
                   switchLogoLoaded ? 1 : 0,
                   m_switchLogoTex.width(), m_switchLogoTex.height());
@@ -5133,6 +5134,51 @@ void WiiUMenuApp::launchSidebarQuickApp(bool left) {
     activateApplication(&source, &*found, titleId, found->title);
 }
 
+void WiiUMenuApp::tickCartridgeSquareArt() {
+    if (!m_grid || m_appLayoutMode != AppLayoutMode::DynamicLine
+        || !m_config.carouselCartridgeFrame || m_frameTapLightActive
+        || m_grid->isLayoutMorphing() || m_openFolderId != 0)
+        return;
+
+    const auto& icons = m_grid->allIcons();
+    const int focus = m_grid->focusedGlobalIndex();
+    if (focus < 0 || focus >= static_cast<int>(icons.size()))
+        return;
+
+    // Attach any already cached square covers first, then allow at most one
+    // small icon read/decode/upload per frame for cards entering the shelf.
+    for (int distance = 0; distance <= 4; ++distance) {
+        const int candidates[2] = {focus - distance, focus + distance};
+        for (int side = 0; side < (distance == 0 ? 1 : 2); ++side) {
+            const int index = candidates[side];
+            if (index < 0 || index >= static_cast<int>(icons.size()))
+                continue;
+            const auto& icon = icons[static_cast<std::size_t>(index)];
+            if (!icon || icon->entryKind() != GridEntryKind::Application
+                || !icon->isCarouselPosterCard())
+                continue;
+            const std::uint64_t titleId = icon->titleId();
+            if (titleId == 0)
+                continue;
+            if (auto cached = m_folderPeekCache.find(titleId);
+                cached != m_folderPeekCache.end() && cached->second
+                && cached->second->valid()) {
+                icon->setCartridgeArtworkTexture(cached->second.get());
+                m_cartridgeSquareArtMissing.erase(titleId);
+                continue;
+            }
+            if (m_cartridgeSquareArtMissing.count(titleId))
+                continue;
+
+            if (nxui::Texture* square = folderPeekTexture(titleId, false))
+                icon->setCartridgeArtworkTexture(square);
+            else
+                m_cartridgeSquareArtMissing.insert(titleId);
+            return;
+        }
+    }
+}
+
 void WiiUMenuApp::showAddContextMenu(int targetSlot, const nxui::Rect& anchor) {
     if (!m_contextMenu || m_openFolderId != 0) return;
     auto& i18n = nxui::I18n::instance();
@@ -7594,6 +7640,7 @@ int WiiUMenuApp::nextFolderCoverFillIndex(int focus) const {
 void WiiUMenuApp::clearFolderCoversForFrameTapLight() {
     m_folderPeekCache.clear();
     m_folderPeekBorrowed.clear();
+    m_cartridgeSquareArtMissing.clear();
     m_folderPeekCompositeCache.clear();
     m_folderPeekCompositeBakeQueued.clear();
     m_folderCoverCache.clear();
@@ -7611,6 +7658,7 @@ void WiiUMenuApp::clearFolderCoversForFrameTapLight() {
     for (auto& icon : m_grid->allIcons()) {
         if (!icon)
             continue;
+        icon->setCartridgeArtworkTexture(nullptr);
         icon->clearFolderPeeks();
         icon->setFolderPeekComposite(false);
         icon->setFolderCoverTexture(nullptr);
@@ -7714,6 +7762,13 @@ void WiiUMenuApp::trimFolderArtCachesDrip() {
             // Skip if still borrowed by a visible folder peek stack.
             if (m_folderPeekBorrowed.count(it->first))
                 continue;
+            if (m_grid) {
+                for (const auto& icon : m_grid->allIcons()) {
+                    if (icon && icon->titleId() == it->first
+                        && icon->cartridgeArtworkTexture() == it->second.get())
+                        icon->setCartridgeArtworkTexture(nullptr);
+                }
+            }
             m_folderPeekCache.erase(it);
             break;
         }
@@ -11962,6 +12017,7 @@ void WiiUMenuApp::onUpdateAwake(float dt) {
     }
 
     m_sidebar.update(dt, focusManager().current());
+    tickCartridgeSquareArt();
 
     nxui::AnimationManager::instance().update(motionDt);
 

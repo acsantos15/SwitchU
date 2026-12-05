@@ -348,11 +348,6 @@ extern "C" void __appInit(void) {
     rc = fsInitialize();
     if (R_FAILED(rc)) diagAbortWithResult(MAKERESULT(Module_Libnx, 501));
 
-    rc = romfsInit();
-    if (R_FAILED(rc)) {
-        svcOutputDebugString("[SwitchU-menu] romfsInit FAIL", 31);
-    }
-
     rc = appletInitialize();
     if (R_FAILED(rc)) {
         svcOutputDebugString("[SwitchU-menu] appletInitialize FAIL", 37);
@@ -505,7 +500,6 @@ extern "C" void __appExit(void) {
     setsysExit();
     timeExit();
 
-    romfsExit();
     fsdevUnmountAll();
     fsExit();
     smExit();

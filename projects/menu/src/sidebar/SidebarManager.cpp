@@ -21,7 +21,7 @@ constexpr float kDynamicStripButtonSize = 56.f;
 constexpr float kDynamicStripGap = 10.f;
 constexpr float kDynamicStripY = 17.f;
 constexpr float kDynamicLeftGroupX = 190.f;
-constexpr float kDynamicRightGroupX = 902.f;
+constexpr float kDynamicRightGroupX = 830.f;
 // Mirrors IconGrid::kLayoutMorphDuration so chrome and tiles land together.
 constexpr float kSidebarGlideDuration = 0.40f;
 // Tiny cascade across the sidebar shortcuts: reads as one gesture, not a row of snaps.
