@@ -79,6 +79,9 @@ struct AppConfig {
     int carouselCardGap = 2;
     int carouselSelectedPosition = 1;
     bool carouselCartridgeFrame = false;
+    // Optional title shortcuts in the left and right HOME sidebars.
+    std::uint64_t sidebarLeftAppTitleId = 0;
+    std::uint64_t sidebarRightAppTitleId = 0;
     // Fullscreen hero GPU canvas. Tiles/posters are unchanged.
     // 0 = Off (no backdrop; skip new hero downloads), 1 = Low 320×180,
     // 2 = Medium 640×360, 3 = High 1280×720. Default Medium.

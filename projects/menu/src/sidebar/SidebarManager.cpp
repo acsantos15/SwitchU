@@ -24,7 +24,7 @@ constexpr float kDynamicLeftGroupX = 190.f;
 constexpr float kDynamicRightGroupX = 902.f;
 // Mirrors IconGrid::kLayoutMorphDuration so chrome and tiles land together.
 constexpr float kSidebarGlideDuration = 0.40f;
-// Tiny cascade across the six buttons: reads as one gesture, not six snaps.
+// Tiny cascade across the sidebar shortcuts: reads as one gesture, not a row of snaps.
 constexpr float kSidebarGlideStagger = 0.022f;
 
 bool pathExists(const std::string& path) {
@@ -63,7 +63,7 @@ void SidebarManager::build(nxui::GpuDevice& gpu, nxui::Renderer& ren,
     const float gap = kSidebarColumnGap;
     const float leftX = kSidebarMarginX;
     const float rightX = m_canvasW - kSidebarMarginX - btnSize;
-    const float totalH = 3 * btnSize + 2.f * gap;
+    const float totalH = 4 * btnSize + 3.f * gap;
     float startY = m_canvasH * 0.5f - totalH * 0.5f;
 
     m_leftButtons.clear();
@@ -71,6 +71,8 @@ void SidebarManager::build(nxui::GpuDevice& gpu, nxui::Renderer& ren,
     m_settingsButton = nullptr;
     m_themeShopButton = nullptr;
     m_albumButton    = nullptr;
+    m_quickAppLeftButton = nullptr;
+    m_quickAppRightButton = nullptr;
     m_buttonGlides.clear();
     m_layoutArranged = false;
     m_anims.clear();
@@ -105,6 +107,15 @@ void SidebarManager::build(nxui::GpuDevice& gpu, nxui::Renderer& ren,
         m_settingsButton = settings.get();
         settings->setRect({leftX, startY + 2.f * (btnSize + gap), btnSize, btnSize});
         m_leftButtons.push_back(std::move(settings));
+
+        auto quickApp = makeBtn(&m_icons[0], "sidebar.quick_app", "Choose app",
+                                actions.onQuickAppLeft);
+        quickApp->setTag("sidebar_quick_app_left");
+        quickApp->addAction(static_cast<std::uint64_t>(nxui::Button::Plus),
+                            actions.onEditQuickAppLeft);
+        quickApp->setRect({leftX, startY + 3.f * (btnSize + gap), btnSize, btnSize});
+        m_quickAppLeftButton = quickApp.get();
+        m_leftButtons.push_back(std::move(quickApp));
     }
 
     {
@@ -122,6 +133,15 @@ void SidebarManager::build(nxui::GpuDevice& gpu, nxui::Renderer& ren,
         auto sleep = makeBtn(&m_icons[3], "sidebar.sleep", "Sleep", actions.onSleep);
         sleep->setRect({rightX, startY + 2.f * (btnSize + gap), btnSize, btnSize});
         m_rightButtons.push_back(std::move(sleep));
+
+        auto quickApp = makeBtn(&m_icons[0], "sidebar.quick_app", "Choose app",
+                                actions.onQuickAppRight);
+        quickApp->setTag("sidebar_quick_app_right");
+        quickApp->addAction(static_cast<std::uint64_t>(nxui::Button::Plus),
+                            actions.onEditQuickAppRight);
+        quickApp->setRect({rightX, startY + 3.f * (btnSize + gap), btnSize, btnSize});
+        m_quickAppRightButton = quickApp.get();
+        m_rightButtons.push_back(std::move(quickApp));
     }
 
     if (!m_leftButtons.empty()) {
@@ -220,7 +240,7 @@ void SidebarManager::setDynamicLineLayout(bool enabled, bool animate) {
     };
 
     // Landscape single-row: strip between profile and titles (classic).
-    // Portrait single-row: own row under the HUD — 3 left + 3 right groups
+    // Portrait single-row: own row under the HUD — 4 left + 4 right groups
     // (avoids colliding with clock / orientation / battery).
     const bool portrait = m_canvasH > m_canvasW + 0.5f;
     if (enabled) {
@@ -233,7 +253,7 @@ void SidebarManager::setDynamicLineLayout(bool enabled, bool animate) {
             // Pin groups to the side margins on the tall canvas.
             leftGroupX = kSidebarMarginX;
             rightGroupX = m_canvasW - kSidebarMarginX
-                - (3.f * btn + 2.f * gap);
+                - (4.f * btn + 3.f * gap);
         } else {
             const float scaleX = m_canvasW / 1280.f;
             leftGroupX *= scaleX;
@@ -257,7 +277,7 @@ void SidebarManager::setDynamicLineLayout(bool enabled, bool animate) {
     }
 
     // Grid (portrait + landscape): classic vertical side columns, centred.
-    const float totalH = 3.f * kSidebarButtonSize + 2.f * kSidebarColumnGap;
+    const float totalH = 4.f * kSidebarButtonSize + 3.f * kSidebarColumnGap;
     const float startY = m_canvasH * 0.5f - totalH * 0.5f;
     const float rightX = m_canvasW - kSidebarMarginX - kSidebarButtonSize;
     for (std::size_t i = 0; i < m_leftButtons.size(); ++i) {

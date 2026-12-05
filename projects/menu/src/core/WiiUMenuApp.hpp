@@ -70,6 +70,7 @@
 #include <nxui/widgets/GlassPanel.hpp>
 #include <nxui/widgets/Label.hpp>
 #include <chrono>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -554,6 +555,10 @@ private:
     // syncSidebar=false: config/shop only (Activate rematches before one sidebar bake).
     void rematchIconPackTintsToTheme(bool syncSidebar = true);
     void reloadSidebarIcons();
+    void showSidebarQuickAppPicker(bool left, AppletButton* button);
+    void selectSidebarQuickApp(bool left, std::uint64_t titleId);
+    void syncSidebarQuickApp(bool left);
+    void launchSidebarQuickApp(bool left);
     std::string resolveActiveIconGlyphPath(const char* fileName) const;
     void startThemePackageTransfer(const ThemeCatalogClient::Entry& entry, bool installMode);
     void syncThemePackageTransfer();
@@ -799,6 +804,10 @@ private:
 
     nxui::Texture m_gameCardTex;
     nxui::Texture m_switchLogoTex;
+    nxui::Texture m_sidebarQuickAppEmptyTex;
+    std::array<nxui::Texture, 2> m_sidebarQuickAppTextures;
+    std::array<std::uint64_t, 2> m_sidebarQuickAppTextureIds{};
+    std::array<std::shared_ptr<GlossyIcon>, 2> m_sidebarQuickAppLaunchIcons;
     nxui::Texture m_giftTex;
     nxui::Texture m_arrowTexLeft;
     nxui::Texture m_arrowTexRight;

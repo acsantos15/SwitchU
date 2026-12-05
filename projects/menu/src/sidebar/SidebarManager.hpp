@@ -21,6 +21,10 @@ public:
         std::function<void()> onSleep;
         std::function<void()> onSettings;
         std::function<void()> onMiiverse;
+        std::function<void()> onQuickAppLeft;
+        std::function<void()> onQuickAppRight;
+        std::function<void()> onEditQuickAppLeft;
+        std::function<void()> onEditQuickAppRight;
     };
 
     void build(nxui::GpuDevice& gpu, nxui::Renderer& ren,
@@ -61,6 +65,8 @@ public:
     const std::vector<std::shared_ptr<AppletButton>>& rightButtons() const { return m_rightButtons; }
 
     AppletButton*  albumButton()    const { return m_albumButton; }
+    AppletButton*  quickAppLeftButton() const { return m_quickAppLeftButton; }
+    AppletButton*  quickAppRightButton() const { return m_quickAppRightButton; }
     nxui::Widget*  settingsButton() const { return m_settingsButton; }
     nxui::Widget*  themeShopButton() const { return m_themeShopButton; }
 
@@ -97,6 +103,8 @@ private:
     std::vector<std::shared_ptr<AppletButton>> m_leftButtons;
     std::vector<std::shared_ptr<AppletButton>> m_rightButtons;
     AppletButton*  m_albumButton    = nullptr;
+    AppletButton*  m_quickAppLeftButton = nullptr;
+    AppletButton*  m_quickAppRightButton = nullptr;
     nxui::Widget*  m_settingsButton = nullptr;
     nxui::Widget*  m_themeShopButton = nullptr;
 

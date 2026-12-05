@@ -121,13 +121,13 @@ void drawSwitchCartridge(nxui::Renderer& ren, const nxui::Rect& bounds,
     // A fine inner rim and the triangular release mark finish the molded case.
     ren.drawRoundedRectOutline(shell, edge, shellRadius,
                                std::max(1.f, 1.f * scale));
-    const float notchY = shell.y + shell.height * 0.94f;
-    const float notchW = shell.width * 0.20f;
+    const float notchY = shell.y + shell.height * 0.925f;
+    const float notchW = shell.width * 0.12f;
     ren.drawTriangle(
         {shell.x + shell.width * 0.5f - notchW * 0.5f, notchY},
         {shell.x + shell.width * 0.5f + notchW * 0.5f, notchY},
-        {shell.x + shell.width * 0.5f, notchY + shell.height * 0.035f},
-        nxui::Color(0.015f, 0.02f, 0.025f, opacity));
+        {shell.x + shell.width * 0.5f, notchY + shell.height * 0.025f},
+        nxui::Color(0.16f, 0.17f, 0.18f, opacity));
 }
 
 void decodeWidgetGif(const std::string& path,

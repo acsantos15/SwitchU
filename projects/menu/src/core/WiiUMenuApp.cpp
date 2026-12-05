@@ -1424,8 +1424,14 @@ void WiiUMenuApp::loadResources() {
 
 void WiiUMenuApp::loadStaticTextures() {
     DebugLog::log("[init] loadResources: static textures");
-    m_switchLogoTex.loadFromFile(app().gpu(), app().renderer(),
-                                 "romfs:/branding/nintendo-switch-logo.png", 256);
+    m_sidebarQuickAppEmptyTex.loadFromFile(
+        app().gpu(), app().renderer(), "romfs:/icons/default/quick_app.png", 128);
+    const bool switchLogoLoaded = m_switchLogoTex.loadFromFile(
+        app().gpu(), app().renderer(),
+        "romfs:/branding/nintendo-switch-logo.png", 256);
+    DebugLog::log("[branding] Switch cartridge logo loaded=%d size=%dx%d",
+                  switchLogoLoaded ? 1 : 0,
+                  m_switchLogoTex.width(), m_switchLogoTex.height());
     std::string gameCardPath = std::string(SD_ASSETS) + "/icons/default/gamecard.png";
     if (m_gameCardTex.loadFromFile(app().gpu(), app().renderer(), gameCardPath))
         m_loadedGameCardPath = gameCardPath;
@@ -1444,6 +1450,8 @@ void WiiUMenuApp::loadStaticTextures() {
                                          std::string(SD_ASSETS) + "/icons/default/widget_battery_joycon_right.png", 256);
     m_batteryProTex.loadFromFile(app().gpu(), app().renderer(),
                                  std::string(SD_ASSETS) + "/icons/default/widget_battery_pro.png", 256);
+    syncSidebarQuickApp(true);
+    syncSidebarQuickApp(false);
 }
 
 void WiiUMenuApp::loadProfiles(bool loadImmediately) {
@@ -4998,6 +5006,133 @@ std::string WiiUMenuApp::randomScreenshotPath(std::uint32_t widgetId) const {
     return resolveWidgetAssetRef(assets[index].second);
 }
 
+void WiiUMenuApp::syncSidebarQuickApp(bool left) {
+    const std::size_t slot = left ? 0u : 1u;
+    const std::uint64_t titleId = left ? m_config.sidebarLeftAppTitleId
+                                       : m_config.sidebarRightAppTitleId;
+    AppletButton* button = left ? m_sidebar.quickAppLeftButton()
+                                : m_sidebar.quickAppRightButton();
+    if (!button)
+        return;
+
+    const auto found = std::find_if(m_allApps.begin(), m_allApps.end(),
+        [titleId](const AppEntry& appEntry) {
+            return titleId != 0 && appEntry.isApplication()
+                && appEntry.titleId == titleId;
+        });
+    if (titleId != m_sidebarQuickAppTextureIds[slot]) {
+        m_sidebarQuickAppTextures[slot] = nxui::Texture{};
+        m_sidebarQuickAppLaunchIcons[slot].reset();
+        m_sidebarQuickAppTextureIds[slot] = 0;
+        if (titleId != 0 && !m_deferredStaticTextures
+            && found != m_allApps.end()) {
+            const auto data = AppListLoader::loadIconData(titleId, false);
+            if (!data.empty())
+                m_sidebarQuickAppTextures[slot].loadFromMemory(
+                    app().gpu(), app().renderer(), data.data(), data.size(), 128);
+            m_sidebarQuickAppTextureIds[slot] = titleId;
+            m_sidebarQuickAppLaunchIcons[slot] = makeIcon(*found);
+            if (m_sidebarQuickAppTextures[slot].valid())
+                m_sidebarQuickAppLaunchIcons[slot]->setTexture(
+                    &m_sidebarQuickAppTextures[slot]);
+            m_sidebarQuickAppLaunchIcons[slot]->setCornerRadius(
+                m_theme.iconCornerRadius);
+        }
+    }
+
+    if (found == m_allApps.end()) {
+        button->setLabel(titleId == 0 ? "Choose app" : "Missing app - Plus to change");
+        button->setIcon(&m_sidebarQuickAppEmptyTex);
+        button->setIconUsesColorArtwork(true);
+        button->setAccessibilityHint(titleId == 0
+            ? "A to choose a game or homebrew app."
+            : "Assigned app is unavailable. Plus to choose another app.");
+        return;
+    }
+
+    button->setLabel(found->title);
+    button->setIcon(m_sidebarQuickAppTextures[slot].valid()
+        ? &m_sidebarQuickAppTextures[slot] : &m_sidebarQuickAppEmptyTex);
+    button->setIconUsesColorArtwork(true);
+    button->setAccessibilityHint("A to launch. Plus to change this shortcut.");
+}
+
+void WiiUMenuApp::selectSidebarQuickApp(bool left, std::uint64_t titleId) {
+    if (left)
+        m_config.sidebarLeftAppTitleId = titleId;
+    else
+        m_config.sidebarRightAppTitleId = titleId;
+    m_config.save();
+    syncSidebarQuickApp(left);
+}
+
+void WiiUMenuApp::showSidebarQuickAppPicker(bool left, AppletButton* button) {
+    if (!m_contextMenu || !button)
+        return;
+    auto& i18n = nxui::I18n::instance();
+    const std::uint64_t assigned = left ? m_config.sidebarLeftAppTitleId
+                                        : m_config.sidebarRightAppTitleId;
+    std::vector<ContextMenu::Item> items;
+    if (assigned != 0) {
+        items.push_back({i18n.tr("sidebar.quick_app.clear", "Clear shortcut"),
+            [this, left]() {
+                m_contextMenu->hide();
+                selectSidebarQuickApp(left, 0);
+            }});
+    }
+    std::vector<const AppEntry*> apps;
+    apps.reserve(m_allApps.size());
+    for (const auto& entry : m_allApps) {
+        if (entry.isApplication() && entry.titleId != 0)
+            apps.push_back(&entry);
+    }
+    std::stable_sort(apps.begin(), apps.end(), [](const AppEntry* a, const AppEntry* b) {
+        return a->title < b->title;
+    });
+    for (const AppEntry* entry : apps) {
+        if (!entry)
+            continue;
+        const std::uint64_t titleId = entry->titleId;
+        items.push_back({entry->title, [this, left, titleId]() {
+            m_contextMenu->hide();
+            selectSidebarQuickApp(left, titleId);
+        }});
+    }
+    if (items.empty())
+        items.push_back({i18n.tr("sidebar.quick_app.none", "No apps available"), {}, false});
+
+    m_contextMenuReturnFocus = button;
+    const nxui::Rect anchor = button->rect();
+    m_contextMenu->show(anchor,
+        i18n.tr("sidebar.quick_app.choose", "Choose a game or homebrew app"),
+        std::move(items));
+    m_audio.playSfx(Sfx::ModalShow);
+    focusManager().setFocus(m_contextMenu.get());
+}
+
+void WiiUMenuApp::launchSidebarQuickApp(bool left) {
+    const std::size_t slot = left ? 0u : 1u;
+    const std::uint64_t titleId = left ? m_config.sidebarLeftAppTitleId
+                                       : m_config.sidebarRightAppTitleId;
+    AppletButton* button = left ? m_sidebar.quickAppLeftButton()
+                                : m_sidebar.quickAppRightButton();
+    if (titleId == 0 || !m_sidebarQuickAppLaunchIcons[slot]) {
+        showSidebarQuickAppPicker(left, button);
+        return;
+    }
+    const auto found = std::find_if(m_allApps.begin(), m_allApps.end(),
+        [titleId](const AppEntry& appEntry) {
+            return appEntry.isApplication() && appEntry.titleId == titleId;
+        });
+    if (found == m_allApps.end()) {
+        showSidebarQuickAppPicker(left, button);
+        return;
+    }
+    auto& source = *m_sidebarQuickAppLaunchIcons[slot];
+    source.setRect(button->rect());
+    activateApplication(&source, &*found, titleId, found->title);
+}
+
 void WiiUMenuApp::showAddContextMenu(int targetSlot, const nxui::Rect& anchor) {
     if (!m_contextMenu || m_openFolderId != 0) return;
     auto& i18n = nxui::I18n::instance();
@@ -8544,6 +8679,21 @@ void WiiUMenuApp::buildGrid() {
     sidebarActions.onMiiEditor   = [this]() { m_audio.playSfx(Sfx::Activate); };
     sidebarActions.onControllers = [this]() { m_audio.playSfx(Sfx::Activate); };
 #endif
+#ifdef SWITCHU_MENU
+    sidebarActions.onQuickAppLeft = [this]() { launchSidebarQuickApp(true); };
+    sidebarActions.onQuickAppRight = [this]() { launchSidebarQuickApp(false); };
+#else
+    sidebarActions.onQuickAppLeft = [this]() { showSidebarQuickAppPicker(
+        true, m_sidebar.quickAppLeftButton()); };
+    sidebarActions.onQuickAppRight = [this]() { showSidebarQuickAppPicker(
+        false, m_sidebar.quickAppRightButton()); };
+#endif
+    sidebarActions.onEditQuickAppLeft = [this]() {
+        showSidebarQuickAppPicker(true, m_sidebar.quickAppLeftButton());
+    };
+    sidebarActions.onEditQuickAppRight = [this]() {
+        showSidebarQuickAppPicker(false, m_sidebar.quickAppRightButton());
+    };
     sidebarActions.onSettings = [this]() {
         m_audio.playSfx(Sfx::ModalShow);
         if (m_settings) {
@@ -8629,6 +8779,8 @@ void WiiUMenuApp::buildGrid() {
     configureDynamicLineNavigation();
     if (!fastReturn)
         reloadSidebarIcons();
+    syncSidebarQuickApp(true);
+    syncSidebarQuickApp(false);
     // Apply the saved per-pack tint / contrast follow to the freshly built
     // sidebar so a boot never shows chrome-tinted icons unless asked for.
     syncColourIconContrast();
@@ -12159,13 +12311,31 @@ std::vector<WiiUMenuApp::ActionHint> WiiUMenuApp::buildScreenActionHints() {
     } else if (cur) {
         for (const auto& btn : m_sidebar.leftButtons()) {
             if (btn.get() == cur) {
-                add(buttonGlyph(nxui::Button::A), btn->label());
+                if (btn.get() == m_sidebar.quickAppLeftButton()) {
+                    add(buttonGlyph(nxui::Button::A),
+                        m_config.sidebarLeftAppTitleId == 0
+                            ? i18n.tr("sidebar.quick_app.choose", "Choose app")
+                            : i18n.tr("hint.launch", "Launch"));
+                    add(buttonGlyph(nxui::Button::Plus),
+                        i18n.tr("hint.options", "Change app"));
+                } else {
+                    add(buttonGlyph(nxui::Button::A), btn->label());
+                }
                 break;
             }
         }
         for (const auto& btn : m_sidebar.rightButtons()) {
             if (btn.get() == cur) {
-                add(buttonGlyph(nxui::Button::A), btn->label());
+                if (btn.get() == m_sidebar.quickAppRightButton()) {
+                    add(buttonGlyph(nxui::Button::A),
+                        m_config.sidebarRightAppTitleId == 0
+                            ? i18n.tr("sidebar.quick_app.choose", "Choose app")
+                            : i18n.tr("hint.launch", "Launch"));
+                    add(buttonGlyph(nxui::Button::Plus),
+                        i18n.tr("hint.options", "Change app"));
+                } else {
+                    add(buttonGlyph(nxui::Button::A), btn->label());
+                }
                 break;
             }
         }
