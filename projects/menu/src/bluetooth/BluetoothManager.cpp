@@ -157,6 +157,11 @@ void OpWorker() {
         const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now() - start).count();
         DebugLog::log("[bt] %s finished rc=0x%x in %lld ms", op.what, rc, static_cast<long long>(ms));
+        if (R_SUCCEEDED(rc)) {
+            ReloadConnected();
+            ReloadPaired();
+            ReloadDiscovered();
+        }
         g_connectedChanged = true;
         g_discoveredChanged = true;
         g_pairedChanged = true;
@@ -217,8 +222,11 @@ void ThreadFunc(void*) {
         if (R_FAILED(rc)) {
             // Timed out. The connection event does not fire for found devices,
             // so a running search is read every half second.
-            if (g_discovering)
+            if (g_discovering) {
                 ReloadDiscovered();
+                ReloadPaired();
+                ReloadConnected();
+            }
             continue;
         }
         ReloadConnected();
