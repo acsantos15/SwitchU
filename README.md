@@ -180,3 +180,6 @@ Outputs go to `build/cross/aarch64/<mode>/`. Clean with `xmake clean`.
 ## 📄 License
 
 GNU General Public License v3.0. See [LICENSE](https://github.com/PoloNX/SwitchU/blob/master/LICENSE).
+
+
+.\build.ps1 -Variant sysmodule -Mode release -Backend deko3d

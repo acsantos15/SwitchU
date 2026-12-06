@@ -88,14 +88,16 @@ bool IconGrid::isDynamicLineScrolling() const {
 }
 
 float IconGrid::lineItemSpacing() const {
-    static constexpr float kGapAdjustments[] = {-40.f, -20.f, 0.f, 24.f, 48.f};
-    const float gap = kGapAdjustments[std::clamp(m_lineCardGap, 0, 4)];
+    static constexpr float kGaps[] = {8.f, 14.f, 22.f, 34.f, 50.f};
+    const float gap = kGaps[std::clamp(m_lineCardGap, 0, 4)];
     static constexpr float kSizeScales[] = {0.72f, 0.86f, 1.f, 1.14f, 1.28f};
     const float sizeScale = kSizeScales[std::clamp(m_lineCardSize, 0, 4)];
-    // Drag/flick: blend focus + side steps so stick travel matches the shelf.
-    if (m_linePosterAspect)
-        return std::max(1.f, (kPosterStepFocus * 0.45f + kPosterStepSide * 0.55f + gap) * sizeScale);
-    return std::max(1.f, (kLineIconStepFocus * 0.45f + kLineIconStepSide * 0.55f + gap) * sizeScale);
+    const float baseWidth = m_linePosterAspect ? kPosterBaseW : kLineIconBase;
+    const float sideScale = m_linePosterAspect ? 0.84f : 0.92f;
+    const float focusScale = m_linePosterAspect ? 1.08f : 1.18f;
+    const float stepFocus = baseWidth * (focusScale + sideScale) * sizeScale * 0.5f + gap * sizeScale;
+    const float stepSide = baseWidth * sideScale * sizeScale + gap * sizeScale;
+    return std::max(1.f, stepFocus * 0.45f + stepSide * 0.55f);
 }
 
 float IconGrid::lineShelfCenterY() const {
@@ -114,12 +116,15 @@ float IconGrid::lineFocusedTileHeight() const {
 
 float IconGrid::lineCarouselOffsetX(float d) const {
     // One open step out of focus, then even shelf pitch (tiles and posters).
-    static constexpr float kGapAdjustments[] = {-40.f, -20.f, 0.f, 24.f, 48.f};
-    const float gap = kGapAdjustments[std::clamp(m_lineCardGap, 0, 4)];
+    static constexpr float kGaps[] = {8.f, 14.f, 22.f, 34.f, 50.f};
+    const float gap = kGaps[std::clamp(m_lineCardGap, 0, 4)];
     static constexpr float kSizeScales[] = {0.72f, 0.86f, 1.f, 1.14f, 1.28f};
     const float sizeScale = kSizeScales[std::clamp(m_lineCardSize, 0, 4)];
-    const float stepFocus = ((m_linePosterAspect ? kPosterStepFocus : kLineIconStepFocus) + gap) * sizeScale;
-    const float stepSide  = ((m_linePosterAspect ? kPosterStepSide : kLineIconStepSide) + gap) * sizeScale;
+    const float baseWidth = m_linePosterAspect ? kPosterBaseW : kLineIconBase;
+    const float sideScale = m_linePosterAspect ? 0.84f : 0.92f;
+    const float focusScale = m_linePosterAspect ? 1.08f : 1.18f;
+    const float stepFocus = baseWidth * (focusScale + sideScale) * sizeScale * 0.5f + gap * sizeScale;
+    const float stepSide = baseWidth * sideScale * sizeScale + gap * sizeScale;
     const float sign = d >= 0.f ? 1.f : -1.f;
     float rem = std::abs(d);
     float x = 0.f;

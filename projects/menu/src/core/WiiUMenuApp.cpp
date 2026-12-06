@@ -6676,8 +6676,9 @@ void WiiUMenuApp::syncSteamGridDbLogoArea() {
             constexpr float kEdge = 28.f;
             const float left = focus.right() + kGap;
             const float available = m_homeLayout.logicalW() - kEdge - left;
+            const float logoY = m_config.carouselSelectedPosition == 0 ? 390.f : 110.f;
             m_steamGridDbBackdrop->setLogoArea(
-                {left, 150.f, std::max(40.f, available), 250.f});
+                {left, logoY, std::max(40.f, available), 250.f});
             return;
         }
         const bool posterFocus = focusIdx >= 0
