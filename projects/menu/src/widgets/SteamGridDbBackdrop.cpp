@@ -528,7 +528,7 @@ void SteamGridDbBackdrop::showArtwork(std::uint64_t heroTitleId,
     // Coalesce very rapid focus changes. GPU/decoded cache hits above remain
     // immediate, while disk decoding waits until the selection has been stable
     // briefly instead of repeatedly decoding artwork the user has passed.
-    m_decodeDebounce = forceReload ? 0.f : 0.10f;
+    m_decodeDebounce = forceReload ? 0.f : 0.16f;
     m_readyArtwork.reset();
     m_uploadStage = 0;
     if (m_pendingDecode && m_pendingDecode->state)

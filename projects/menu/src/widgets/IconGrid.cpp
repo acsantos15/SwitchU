@@ -90,10 +90,12 @@ bool IconGrid::isDynamicLineScrolling() const {
 float IconGrid::lineItemSpacing() const {
     static constexpr float kGapAdjustments[] = {-40.f, -20.f, 0.f, 24.f, 48.f};
     const float gap = kGapAdjustments[std::clamp(m_lineCardGap, 0, 4)];
+    static constexpr float kSizeScales[] = {0.72f, 0.86f, 1.f, 1.14f, 1.28f};
+    const float sizeScale = kSizeScales[std::clamp(m_lineCardSize, 0, 4)];
     // Drag/flick: blend focus + side steps so stick travel matches the shelf.
     if (m_linePosterAspect)
-        return std::max(1.f, (kPosterStepFocus * 0.45f + kPosterStepSide * 0.55f) + gap);
-    return std::max(1.f, (kLineIconStepFocus * 0.45f + kLineIconStepSide * 0.55f) + gap);
+        return std::max(1.f, (kPosterStepFocus * 0.45f + kPosterStepSide * 0.55f + gap) * sizeScale);
+    return std::max(1.f, (kLineIconStepFocus * 0.45f + kLineIconStepSide * 0.55f + gap) * sizeScale);
 }
 
 float IconGrid::lineShelfCenterY() const {
@@ -114,8 +116,10 @@ float IconGrid::lineCarouselOffsetX(float d) const {
     // One open step out of focus, then even shelf pitch (tiles and posters).
     static constexpr float kGapAdjustments[] = {-40.f, -20.f, 0.f, 24.f, 48.f};
     const float gap = kGapAdjustments[std::clamp(m_lineCardGap, 0, 4)];
-    const float stepFocus = (m_linePosterAspect ? kPosterStepFocus : kLineIconStepFocus) + gap;
-    const float stepSide  = (m_linePosterAspect ? kPosterStepSide : kLineIconStepSide) + gap;
+    static constexpr float kSizeScales[] = {0.72f, 0.86f, 1.f, 1.14f, 1.28f};
+    const float sizeScale = kSizeScales[std::clamp(m_lineCardSize, 0, 4)];
+    const float stepFocus = ((m_linePosterAspect ? kPosterStepFocus : kLineIconStepFocus) + gap) * sizeScale;
+    const float stepSide  = ((m_linePosterAspect ? kPosterStepSide : kLineIconStepSide) + gap) * sizeScale;
     const float sign = d >= 0.f ? 1.f : -1.f;
     float rem = std::abs(d);
     float x = 0.f;
@@ -498,7 +502,7 @@ nxui::Rect IconGrid::dynamicIconRect(int index, float* outScale,
                                      float* outOpacity,
                                      float* outDistance) const {
     const float centerX = m_rect.x + m_rect.width
-        * (m_lineSelectedPosition == 1 ? 0.5f : 0.27f);
+        * (m_lineSelectedPosition == 1 ? 0.5f : 0.20f);
     // Logos on: sit in the lower half so the logo band stays clear. Logos off:
     // true mid-band so tiles/posters feel centered (HOME + folders).
     float lineCenterY = m_rect.y
@@ -979,6 +983,7 @@ void IconGrid::renderDynamicLine(nxui::Renderer& ren) {
     candidates.reserve(m_allIcons.size());
 
     for (int i = 0; i < (int)m_allIcons.size(); ++i) {
+        if (m_lineSelectedPosition != 1 && i < focusedIndex) continue;
         float s = 1.f;
         float a = 1.f;
         float absD = 0.f;

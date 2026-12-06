@@ -6670,6 +6670,16 @@ void WiiUMenuApp::syncSteamGridDbLogoArea() {
     if (presentationLayoutMode() == AppLayoutMode::DynamicLine && m_grid) {
         const int focusIdx = m_grid->focusedGlobalIndex();
         const auto& icons = m_grid->allIcons();
+        if (m_config.carouselSelectedPosition != 1) {
+            const nxui::Rect focus = m_grid->focusedDisplayRect();
+            constexpr float kGap = 22.f;
+            constexpr float kEdge = 28.f;
+            const float left = focus.right() + kGap;
+            const float available = m_homeLayout.logicalW() - kEdge - left;
+            m_steamGridDbBackdrop->setLogoArea(
+                {left, 150.f, std::max(40.f, available), 250.f});
+            return;
+        }
         const bool posterFocus = focusIdx >= 0
             && focusIdx < static_cast<int>(icons.size())
             && icons[static_cast<std::size_t>(focusIdx)]
@@ -11039,7 +11049,7 @@ void WiiUMenuApp::onUpdateAwake(float dt) {
             key.allowed = steamGridDbArtworkAllowedHere();
             m_backdropSyncSec += dt;
             if (!m_backdropSyncValid || !(key == m_lastBackdropSync)
-                || m_backdropSyncSec >= 1.f) {
+                || m_backdropSyncSec >= 5.f) {
                 m_lastBackdropSync = key;
                 m_backdropSyncValid = true;
                 m_backdropSyncSec = 0.f;

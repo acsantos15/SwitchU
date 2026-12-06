@@ -257,7 +257,7 @@ static int g_batteryReadyPushesLeft = 0;
 // PSM events fire on plug/unplug, not every 1% drain. A slow heartbeat while
 // HOME is up keeps the pill in sync without a per-frame query.
 static uint64_t g_lastBatteryPollTick = 0;
-static constexpr uint64_t kBatteryHeartbeatNs = 5ULL * 1'000'000'000ULL;
+static constexpr uint64_t kBatteryHeartbeatNs = 30ULL * 1'000'000'000ULL;
 static std::atomic<Result> g_eventGcMountRc{0};
 static bool g_initialEventSkipped = false;
 static int  g_eventPollCountdown  = 0;
